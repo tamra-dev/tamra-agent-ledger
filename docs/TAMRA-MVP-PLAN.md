@@ -46,10 +46,10 @@ The unglamorous part everything depends on.
 
 **Deliverables**
 
-- **Namespace reservation (day one, one sitting):** GitHub org (`tamra-dev` /
-  `tamra-io`), domain (`tamra.dev` first; fallbacks `tamra.io`, `usetamra.dev`), Maven
-  groupId `dev.tamra` (Sonatype requires domain-ownership proof — domain first, then
-  the namespace claim), plus PyPI and npm names `tamra` for future adapters.
+- **Namespace reservation (day one, one sitting):** GitHub org `tamra-dev`, domain
+  `tamra.dev`, Maven groupId `dev.tamra` (Sonatype requires domain-ownership proof —
+  register `tamra.dev` first, then claim the `dev.tamra` namespace via its DNS record),
+  plus PyPI and npm names `tamra` for future adapters.
 - **Repo scaffold:** multi-module Maven/Gradle — `tamra-core`,
   `tamra-spring-boot-starter`, `tamra-cli` — Apache 2.0, GitHub Actions CI.
 - **Canonical event schema** (`SPEC.md` v0.1): one agent event = event type,

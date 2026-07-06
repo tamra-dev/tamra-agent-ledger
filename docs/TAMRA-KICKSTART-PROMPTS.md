@@ -8,9 +8,8 @@ Review and commit between sessions; don't chain them blindly.
 
 ## Before session 1 (human tasks, ~30 min, no Claude needed)
 
-1. Reserve: GitHub org (`tamra-dev` or `tamra-io`), domain (`tamra.dev` →
-   `tamra.io` → `usetamra.dev`), Sonatype namespace `dev.tamra` (needs domain first),
-   PyPI + npm name `tamra`.
+1. Reserve: GitHub org `tamra-dev`, domain `tamra.dev`, Sonatype namespace
+   `dev.tamra` (verified via a DNS record on `tamra.dev`), PyPI + npm name `tamra`.
 2. Create empty repo `tamra-agent-ledger`, description: "Tamra — the tamper-evident
    evidence ledger for AI agents. Self-hosted audit trail & compliance evidence
    (EU AI Act Article 12) for Spring Boot / Spring AI. Your database, your keys."
