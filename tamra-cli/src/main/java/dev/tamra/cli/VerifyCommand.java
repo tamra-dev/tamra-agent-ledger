@@ -13,8 +13,6 @@ import java.io.PrintWriter;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.Callable;
-import javax.sql.DataSource;
-import org.postgresql.ds.PGSimpleDataSource;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
@@ -70,7 +68,7 @@ final class VerifyCommand implements Callable<Integer> {
             err.flush();
             return 2;
         }
-        LedgerStore store = new PostgresLedgerStore(dataSource());
+        LedgerStore store = new PostgresLedgerStore(DataSources.postgres(url, user, password));
         ChainHead head = store.head();
         if (head.sequence() < 0) {
             out.println("Ledger is empty — nothing to verify.");
@@ -116,17 +114,5 @@ final class VerifyCommand implements Callable<Integer> {
         out.println("✓ Checkpoint signature verified (" + checkpoint.signatureAlgorithm() + ")");
         return Report.valid(out, sealed.size(),
                 checkpoint.checkpoint().chainHeadSequence(), checkpoint.checkpoint().chainHeadHash());
-    }
-
-    private DataSource dataSource() {
-        PGSimpleDataSource ds = new PGSimpleDataSource();
-        ds.setUrl(url);
-        if (user != null && !user.isBlank()) {
-            ds.setUser(user);
-        }
-        if (password != null) {
-            ds.setPassword(password);
-        }
-        return ds;
     }
 }

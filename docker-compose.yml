@@ -1,0 +1,53 @@
+# Tamra quickstart: a self-hosted Postgres ledger, seeded with a sample chain.
+#
+#   1. mvn -q -pl tamra-cli -am package -DskipTests   # build tamra-cli/target/tamra.jar
+#   2. docker compose up                              # starts Postgres, seeds 500 events
+#   3. java -jar tamra-cli/target/tamra.jar verify \
+#        --url jdbc:postgresql://localhost:5432/tamra --user tamra --password tamra
+#
+# Everything runs on your machine: your database, your data, no API key, no cloud.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: tamra
+      POSTGRES_USER: tamra
+      POSTGRES_PASSWORD: tamra
+    ports:
+      # Host port defaults to 5432; override if it is already taken, e.g. TAMRA_HOST_PORT=55432.
+      - "${TAMRA_HOST_PORT:-5432}:5432"
+    volumes:
+      - tamra-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tamra -d tamra"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # One-shot: migrates the schema and appends a sample 500-event ledger, then exits.
+  # Mounts the host-built runnable JAR so no image build is needed.
+  seeder:
+    image: eclipse-temurin:21-jre
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./tamra-cli/target/tamra.jar:/tamra.jar:ro
+    command:
+      - java
+      - -jar
+      - /tamra.jar
+      - seed
+      - --url
+      - jdbc:postgresql://postgres:5432/tamra
+      - --user
+      - tamra
+      - --password
+      - tamra
+      - --count
+      - "500"
+    restart: "no"
+
+volumes:
+  tamra-pgdata:

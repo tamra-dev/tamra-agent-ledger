@@ -71,12 +71,16 @@ public final class PostgresLedgerStore implements LedgerStore {
                 String previousHash = head.hash();
 
                 List<SealedEvent> sealedEvents = new ArrayList<>(events.size());
-                for (EvidenceEvent draft : events) {
-                    sequence += 1;
-                    SealedEvent sealed = HashChain.seal(draft, sequence, previousHash);
-                    insert(connection, sealed);
-                    previousHash = sealed.contentHash();
-                    sealedEvents.add(sealed);
+                try (PreparedStatement insert = connection.prepareStatement(INSERT_EVENT)) {
+                    for (EvidenceEvent draft : events) {
+                        sequence += 1;
+                        SealedEvent sealed = HashChain.seal(draft, sequence, previousHash);
+                        bindInsert(insert, sealed);
+                        insert.addBatch();
+                        previousHash = sealed.contentHash();
+                        sealedEvents.add(sealed);
+                    }
+                    insert.executeBatch();
                 }
                 updateHead(connection, sequence, previousHash);
 
@@ -135,22 +139,19 @@ public final class PostgresLedgerStore implements LedgerStore {
         }
     }
 
-    private static void insert(Connection connection, SealedEvent sealed) throws SQLException {
+    private static void bindInsert(PreparedStatement statement, SealedEvent sealed) throws SQLException {
         EvidenceEvent e = sealed.event();
-        try (PreparedStatement statement = connection.prepareStatement(INSERT_EVENT)) {
-            statement.setLong(1, e.sequenceNumber());
-            statement.setString(2, e.schemaVersion());
-            statement.setString(3, e.previousHash());
-            statement.setString(4, sealed.contentHash());
-            statement.setString(5, e.eventType().name());
-            statement.setString(6, e.timestamp());
-            statement.setString(7, e.actor());
-            statement.setString(8, e.sessionId());
-            statement.setString(9, e.traceId());
-            statement.setString(10, e.payloadHash());
-            statement.setString(11, toJson(e.attributes()));
-            statement.executeUpdate();
-        }
+        statement.setLong(1, e.sequenceNumber());
+        statement.setString(2, e.schemaVersion());
+        statement.setString(3, e.previousHash());
+        statement.setString(4, sealed.contentHash());
+        statement.setString(5, e.eventType().name());
+        statement.setString(6, e.timestamp());
+        statement.setString(7, e.actor());
+        statement.setString(8, e.sessionId());
+        statement.setString(9, e.traceId());
+        statement.setString(10, e.payloadHash());
+        statement.setString(11, toJson(e.attributes()));
     }
 
     private static void updateHead(Connection connection, long sequence, String hash) throws SQLException {
