@@ -1,0 +1,37 @@
+# --- Build output ---
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# --- IDE ---
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+
+# --- Logs / tmp ---
+*.log
+*.tmp
+
+# --- Key material (CLAUDE.md invariant 7) ---
+# Private keys are NEVER committed. Key material lives in a configurable local
+# keystore path; the default keystore directory and all key-file formats are ignored.
+# `tamra keygen` is the only sanctioned generation path. Bundles carry public keys only.
+.tamra/
+keystore/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_ed25519
+id_ed25519.pub
