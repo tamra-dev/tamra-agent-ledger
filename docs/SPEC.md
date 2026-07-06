@@ -105,14 +105,17 @@ event[n].sequenceNumber  = event[n-1].sequenceNumber + 1
 A **sealed event** is the pair `(EvidenceEvent, contentHash)`. The **chain head** is the
 `(sequenceNumber, contentHash)` of the most recently sealed event.
 
-**Verification** (`verifyChain`, implemented in Session 0.3) walks the sealed events in
-sequence order and, for each, (a) recomputes `contentHash` from the canonical bytes and
-compares it to the stored value, and (b) checks that `previousHash` equals the prior
-event's recomputed `contentHash` (or `GENESIS_PREVIOUS_HASH` at sequence start). The first
-event that fails either check is reported by its `sequenceNumber` as the break point.
+**Verification** (`HashChain.verifyChain`) walks the sealed events in sequence order and,
+for each, (a) checks the sequence number equals its position, (b) checks that `previousHash`
+links to the prior event's stored `contentHash` (or `GENESIS_PREVIOUS_HASH` at sequence
+start), and (c) recomputes `contentHash` from the canonical bytes and compares it to the
+stored value. The first event that fails any check is reported by its sequence number as the
+break point.
 
-> The append-only store, `HashChain` engine, and `verifyChain` land in Sessions 0.3 / 1.1.
-> This section fixes the construction they must implement.
+> Implemented in `tamra-core` (`dev.tamra.core.chain.HashChain` / `SealedEvent` /
+> `VerificationResult`). The append-only Postgres store that persists these lands in
+> Milestone 1. The canonical "build 1,000 events, mutate #500, detect the break at 500"
+> test guards this construction.
 
 ---
 
@@ -150,11 +153,13 @@ The checkpoint is canonicalized with the same RFC 8785 rules (§2).
 
 Every signature must be verifiable air-gapped with plain `openssl` (CLAUDE.md invariant 3):
 given the canonical checkpoint bytes, the raw signature, and a PEM public key, an auditor
-runs `openssl pkeyutl -verify` (exact recipe documented in `docs/verify-with-openssl.md`,
-Session 0.3). No design choice may break this recipe.
+runs `openssl pkeyutl -verify`. The exact recipe is in
+[`docs/verify-with-openssl.md`](verify-with-openssl.md), and `OpensslVerificationTest`
+runs it against a real Tamra signature on every build. No design choice may break this recipe.
 
-> The `Signer` interface, `Ed25519Signer`, `Checkpoint`, and the openssl recipe are
-> implemented in Session 0.3. This section fixes the format they must produce.
+> Implemented in `tamra-core`: `dev.tamra.core.crypto.Signer` / `Ed25519Signer` /
+> `SignedCheckpoint` and `dev.tamra.core.model.Checkpoint`. Keys import/export as standard
+> PKCS#8 / SubjectPublicKeyInfo PEM so the openssl recipe works.
 
 ---
 

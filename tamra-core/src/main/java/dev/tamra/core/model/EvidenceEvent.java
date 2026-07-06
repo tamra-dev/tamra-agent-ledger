@@ -3,6 +3,8 @@ package dev.tamra.core.model;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import dev.tamra.core.canonical.JsonCanonicalizer;
+import dev.tamra.core.util.Sha256;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
@@ -94,6 +96,15 @@ public record EvidenceEvent(
         ObjectNode attrs = node.putObject("attributes");
         attributes.forEach(attrs::put);
         return JsonCanonicalizer.canonicalize(node);
+    }
+
+    /**
+     * The event's content hash: {@code SHA-256(UTF-8(canonicalJson()))} as 64-char
+     * lowercase hex (SPEC.md §3). This is the value the next event links to via its
+     * {@code previousHash}, and the value verification recomputes to detect tampering.
+     */
+    public String contentHash() {
+        return Sha256.hex(canonicalJson().getBytes(StandardCharsets.UTF_8));
     }
 
     private static void requireUtcInstant(String timestamp) {
