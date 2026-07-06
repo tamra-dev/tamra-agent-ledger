@@ -1,0 +1,67 @@
+package dev.tamra.cli;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dev.tamra.core.crypto.Ed25519Signer;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class KeygenCommandTest {
+
+    private record Run(int code, String out, String err) {}
+
+    private static Run run(String... args) {
+        StringWriter out = new StringWriter();
+        StringWriter err = new StringWriter();
+        int code = TamraCli.execute(new PrintWriter(out), new PrintWriter(err), args);
+        return new Run(code, out.toString(), err.toString());
+    }
+
+    @Test
+    void generatesKeypairAndPrintsPublicKeyAndOpensslRecipe(@TempDir Path keystore) throws Exception {
+        Run run = run("keygen", "--keystore", keystore.toString());
+
+        assertEquals(0, run.code());
+        Path priv = keystore.resolve("ed25519-private.pem");
+        Path pub = keystore.resolve("ed25519-public.pem");
+        assertTrue(Files.exists(priv), "private key written");
+        assertTrue(Files.exists(pub), "public key written");
+
+        assertTrue(run.out().contains("BEGIN PUBLIC KEY"), "prints the public key");
+        assertTrue(run.out().contains("openssl pkeyutl -verify"), "prints the openssl recipe");
+        assertFalse(run.out().contains("PRIVATE KEY"), "must never print the private key");
+
+        // The written public key is a usable Ed25519 key.
+        Ed25519Signer.fromPublicKeyPem(Files.readString(pub));
+    }
+
+    @Test
+    void refusesToOverwriteExistingKeyWithoutForce(@TempDir Path keystore) throws Exception {
+        run("keygen", "--keystore", keystore.toString());
+        String before = Files.readString(keystore.resolve("ed25519-private.pem"));
+
+        Run second = run("keygen", "--keystore", keystore.toString());
+
+        assertNotEquals(0, second.code());
+        assertTrue(second.err().contains("--force"), "error should point to --force");
+        assertEquals(before, Files.readString(keystore.resolve("ed25519-private.pem")), "key must be unchanged");
+    }
+
+    @Test
+    void forceOverwritesExistingKey(@TempDir Path keystore) throws Exception {
+        run("keygen", "--keystore", keystore.toString());
+        String before = Files.readString(keystore.resolve("ed25519-private.pem"));
+
+        Run forced = run("keygen", "--keystore", keystore.toString(), "--force");
+
+        assertEquals(0, forced.code());
+        assertNotEquals(before, Files.readString(keystore.resolve("ed25519-private.pem")), "key must be replaced");
+    }
+}

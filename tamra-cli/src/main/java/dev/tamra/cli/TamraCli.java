@@ -1,0 +1,38 @@
+package dev.tamra.cli;
+
+import java.io.PrintWriter;
+import picocli.CommandLine;
+import picocli.CommandLine.Command;
+import picocli.CommandLine.Model.CommandSpec;
+import picocli.CommandLine.Spec;
+
+/**
+ * The {@code tamra} command-line entry point. Verification (`verify`, `verify --bundle`) is
+ * the credibility of the whole project, so it lives in a standalone runnable JAR with no
+ * Spring and no network beyond the database it is pointed at.
+ */
+@Command(
+        name = "tamra",
+        mixinStandardHelpOptions = true,
+        version = "tamra 0.1.0",
+        description = "Tamra — the tamper-evident evidence ledger for AI agents.",
+        subcommands = {VerifyCommand.class, KeygenCommand.class})
+public final class TamraCli implements Runnable {
+
+    @Spec
+    CommandSpec spec;
+
+    @Override
+    public void run() {
+        spec.commandLine().usage(spec.commandLine().getOut());
+    }
+
+    /** Runs the CLI with explicit writers; returns the process exit code. Used by tests. */
+    public static int execute(PrintWriter out, PrintWriter err, String... args) {
+        return new CommandLine(new TamraCli()).setOut(out).setErr(err).execute(args);
+    }
+
+    public static void main(String[] args) {
+        System.exit(new CommandLine(new TamraCli()).execute(args));
+    }
+}
