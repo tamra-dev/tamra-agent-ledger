@@ -1,7 +1,7 @@
 # Tamra — MVP Milestone Plan
 
 **Tamra — the tamper-evident evidence ledger for AI agents.**
-Repository: `tamra-agent-ledger` · Artifacts: `io.tamra:*` · License: Apache 2.0
+Repository: `tamra-agent-ledger` · Artifacts: `dev.tamra:*` · License: Apache 2.0
 
 **Timeline: 9 weeks · 4 milestones · one demo that ends with "no API key."**
 
@@ -48,7 +48,7 @@ The unglamorous part everything depends on.
 
 - **Namespace reservation (day one, one sitting):** GitHub org (`tamra-dev` /
   `tamra-io`), domain (`tamra.dev` first; fallbacks `tamra.io`, `usetamra.dev`), Maven
-  groupId `io.tamra` (Sonatype requires domain-ownership proof — domain first, then
+  groupId `dev.tamra` (Sonatype requires domain-ownership proof — domain first, then
   the namespace claim), plus PyPI and npm names `tamra` for future adapters.
 - **Repo scaffold:** multi-module Maven/Gradle — `tamra-core`,
   `tamra-spring-boot-starter`, `tamra-cli` — Apache 2.0, GitHub Actions CI.

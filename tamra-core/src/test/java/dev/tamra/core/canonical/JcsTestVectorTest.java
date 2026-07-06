@@ -1,4 +1,4 @@
-package io.tamra.core.canonical;
+package dev.tamra.core.canonical;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

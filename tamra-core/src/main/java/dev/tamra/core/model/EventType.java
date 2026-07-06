@@ -1,4 +1,4 @@
-package io.tamra.core.model;
+package dev.tamra.core.model;
 
 /**
  * The categories of agent activity Tamra captures in the MVP.

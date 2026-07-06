@@ -12,7 +12,7 @@ hash-chain construction, and the signature envelope.
 > `schemaVersion` bump — never a drive-by edit.
 
 Reference implementation: `tamra-core`
-(`io.tamra.core.model.EvidenceEvent`, `io.tamra.core.canonical.JsonCanonicalizer`).
+(`dev.tamra.core.model.EvidenceEvent`, `dev.tamra.core.canonical.JsonCanonicalizer`).
 
 ---
 

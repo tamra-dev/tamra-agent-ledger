@@ -1,8 +1,8 @@
-package io.tamra.core.model;
+package dev.tamra.core.model;
 
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import io.tamra.core.canonical.JsonCanonicalizer;
+import dev.tamra.core.canonical.JsonCanonicalizer;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;

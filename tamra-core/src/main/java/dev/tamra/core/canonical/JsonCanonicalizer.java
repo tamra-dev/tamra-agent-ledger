@@ -1,4 +1,4 @@
-package io.tamra.core.canonical;
+package dev.tamra.core.canonical;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

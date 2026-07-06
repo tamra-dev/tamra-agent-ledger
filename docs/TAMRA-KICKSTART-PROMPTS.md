@@ -9,7 +9,7 @@ Review and commit between sessions; don't chain them blindly.
 ## Before session 1 (human tasks, ~30 min, no Claude needed)
 
 1. Reserve: GitHub org (`tamra-dev` or `tamra-io`), domain (`tamra.dev` →
-   `tamra.io` → `usetamra.dev`), Sonatype namespace `io.tamra` (needs domain first),
+   `tamra.io` → `usetamra.dev`), Sonatype namespace `dev.tamra` (needs domain first),
    PyPI + npm name `tamra`.
 2. Create empty repo `tamra-agent-ledger`, description: "Tamra — the tamper-evident
    evidence ledger for AI agents. Self-hosted audit trail & compliance evidence
@@ -26,7 +26,7 @@ Review and commit between sessions; don't chain them blindly.
 ### Session 0.1 — Scaffold
 
 > Read CLAUDE.md and docs/TAMRA-MVP-PLAN.md. Create the Maven multi-module scaffold:
-> parent pom (groupId io.tamra, Java 21), modules tamra-core,
+> parent pom (groupId dev.tamra, Java 21), modules tamra-core,
 > tamra-spring-boot-starter, tamra-cli, and an examples/ directory (not a module
 > yet). Add Apache 2.0 LICENSE, .gitignore, a minimal README containing only the
 > tagline "Tamra — the tamper-evident evidence ledger for AI agents" and a

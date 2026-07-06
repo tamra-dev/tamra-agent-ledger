@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>io.tamra</groupId>
+    <groupId>dev.tamra</groupId>
     <artifactId>tamra-parent</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
@@ -87,7 +87,7 @@
 
             <!-- Intra-project modules -->
             <dependency>
-                <groupId>io.tamra</groupId>
+                <groupId>dev.tamra</groupId>
                 <artifactId>tamra-core</artifactId>
                 <version>${project.version}</version>
             </dependency>

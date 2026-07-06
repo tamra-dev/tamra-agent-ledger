@@ -7,7 +7,7 @@
 |---|---|
 | **Project name** | Tamra (from Sanskrit *tamrapatra*, ताम्रपत्र — the copper-plate inscription) |
 | **Repository** | `tamra-agent-ledger` |
-| **Artifacts** | `io.tamra:tamra-spring-boot-starter`, `io.tamra:tamra-core`, `io.tamra:tamra-cli` |
+| **Artifacts** | `dev.tamra:tamra-spring-boot-starter`, `dev.tamra:tamra-core`, `dev.tamra:tamra-cli` |
 | **Evidence bundle** | The **Agent Tamrapatra** (`.tamrapatra`) |
 | **Compliance rule packs** | **Edicts** (versioned YAML control mappings, e.g. `eu-ai-act.edict.yaml`) |
 | **License** | Apache 2.0 (entire stack — no closed core) |

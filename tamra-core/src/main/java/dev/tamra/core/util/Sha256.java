@@ -1,4 +1,4 @@
-package io.tamra.core.util;
+package dev.tamra.core.util;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;

@@ -79,7 +79,7 @@ Jackson, and BouncyCastle (crypto). Never let Spring leak into core.
 - **Time and ordering:** all timestamps UTC ISO-8601. Sequence numbers — never
   timestamps — are the authoritative ordering; clock skew must never affect chain
   validity or verification.
-- Build: Maven multi-module. GroupId `io.tamra`. All dependencies must be
+- Build: Maven multi-module. GroupId `dev.tamra`. All dependencies must be
   Apache-2.0-compatible licenses.
 - Crypto: SHA-256 for hashing; Ed25519 (via BouncyCastle) behind the `Signer`
   interface. ML-DSA is post-MVP; keep the interface ready but do not implement it.

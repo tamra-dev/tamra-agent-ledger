@@ -1,4 +1,4 @@
-package io.tamra.core.util;
+package dev.tamra.core.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
