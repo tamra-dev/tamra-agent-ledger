@@ -27,22 +27,33 @@ public final class HashChain {
      * {@code event} are ignored — the chain owns linkage.
      */
     public SealedEvent append(EvidenceEvent event) {
-        Objects.requireNonNull(event, "event");
-        EvidenceEvent linked = new EvidenceEvent(
-                event.schemaVersion(),
-                nextSequence,
-                headHash,
-                event.eventType(),
-                event.timestamp(),
-                event.actor(),
-                event.sessionId(),
-                event.traceId(),
-                event.payloadHash(),
-                event.attributes());
-        SealedEvent sealed = SealedEvent.seal(linked);
+        SealedEvent sealed = seal(event, nextSequence, headHash);
         nextSequence++;
         headHash = sealed.contentHash();
         return sealed;
+    }
+
+    /**
+     * Seals a single event at an explicit position: stamps {@code sequenceNumber} and
+     * {@code previousHash} onto a copy of {@code draft} and computes its content hash. Shared
+     * by the in-memory {@link #append} and the persistent store, so both link events
+     * identically (SPEC.md §3). Any linkage already on {@code draft} is ignored.
+     */
+    public static SealedEvent seal(EvidenceEvent draft, long sequenceNumber, String previousHash) {
+        Objects.requireNonNull(draft, "draft");
+        Objects.requireNonNull(previousHash, "previousHash");
+        EvidenceEvent linked = new EvidenceEvent(
+                draft.schemaVersion(),
+                sequenceNumber,
+                previousHash,
+                draft.eventType(),
+                draft.timestamp(),
+                draft.actor(),
+                draft.sessionId(),
+                draft.traceId(),
+                draft.payloadHash(),
+                draft.attributes());
+        return SealedEvent.seal(linked);
     }
 
     /** The sequence number of the most recently appended event, or {@code -1} if empty. */

@@ -15,12 +15,14 @@
     <!--
       Module layout (see CLAUDE.md):
         tamra-core                - pure Java 21, ZERO Spring. Jackson + BouncyCastle only.
+        tamra-store               - Postgres append-only ledger: JDBC + Flyway, no Spring.
         tamra-spring-boot-starter - Spring Boot 3.x auto-configuration + Spring AI capture.
         tamra-cli                 - standalone runnable JAR (picocli): verify / export / anchor.
       examples/ is intentionally NOT a module yet.
     -->
     <modules>
         <module>tamra-core</module>
+        <module>tamra-store</module>
         <module>tamra-spring-boot-starter</module>
         <module>tamra-cli</module>
     </modules>
@@ -89,6 +91,11 @@
             <dependency>
                 <groupId>dev.tamra</groupId>
                 <artifactId>tamra-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>dev.tamra</groupId>
+                <artifactId>tamra-store</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

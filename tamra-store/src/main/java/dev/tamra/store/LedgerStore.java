@@ -1,0 +1,34 @@
+package dev.tamra.store;
+
+import dev.tamra.core.chain.SealedEvent;
+import dev.tamra.core.model.EvidenceEvent;
+import java.util.List;
+
+/**
+ * The append-only evidence ledger (CLAUDE.md invariant 1). Implementations assign each
+ * appended event its authoritative sequence number and {@code previousHash} linkage,
+ * seal it, and persist it durably; no operation ever updates or deletes a sealed event.
+ */
+public interface LedgerStore {
+
+    /**
+     * Seals and appends a single event, returning the sealed result with its assigned
+     * sequence number, linkage, and content hash.
+     */
+    SealedEvent append(EvidenceEvent event);
+
+    /**
+     * Seals and appends a batch of events as one atomic, correctly-chained unit. Either the
+     * whole batch is persisted or none of it is.
+     */
+    List<SealedEvent> appendBatch(List<EvidenceEvent> events);
+
+    /**
+     * Reads sealed events with sequence numbers in {@code [fromInclusive, toInclusive]},
+     * ordered by sequence number.
+     */
+    List<SealedEvent> readRange(long fromInclusive, long toInclusive);
+
+    /** The current chain head. */
+    ChainHead head();
+}

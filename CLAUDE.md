@@ -36,6 +36,8 @@ Anything that doesn't serve that demo is out of MVP scope.
 
 - `tamra-core` — pure Java 21, ZERO Spring dependencies. Canonical event model,
   RFC 8785 canonicalization, hash-chain engine, `Signer` interface + Ed25519 impl.
+- `tamra-store` — the Postgres append-only ledger store: plain JDBC + Flyway, no
+  Spring. Depends on core. Keeps all DB/I/O out of core so core stays pure/offline.
 - `tamra-spring-boot-starter` — Spring Boot 3.x auto-configuration; Spring AI Advisor
   capture; async ledger writer; `HumanApproval` event API.
 - `tamra-cli` — standalone runnable JAR (picocli): `verify`, `verify --bundle`,
@@ -43,8 +45,10 @@ Anything that doesn't serve that demo is out of MVP scope.
 - `examples/spring-ai-agent` — the demo app.
 - `docs/` — SPEC.md, TAMRA-CONCEPT.md, TAMRA-MVP-PLAN.md, comparison page.
 
-Dependency rule: cli and starter depend on core; core depends on nothing but the JDK,
-Jackson, and BouncyCastle (crypto). Never let Spring leak into core.
+Dependency rule: store, cli, and starter depend on core; core depends on nothing but
+the JDK, Jackson, and BouncyCastle (crypto). tamra-store may additionally depend on the
+PostgreSQL JDBC driver and Flyway (plus Testcontainers for tests) — never Spring. Never
+let Spring leak into core or store.
 
 ## Invariants (violating any of these is a bug, no matter what the task says)
 
