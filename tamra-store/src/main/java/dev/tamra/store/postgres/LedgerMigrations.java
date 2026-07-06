@@ -13,7 +13,11 @@ public final class LedgerMigrations {
 
     private LedgerMigrations() {}
 
-    /** Creates or upgrades the ledger schema on {@code dataSource}. Idempotent. */
+    /**
+     * Creates or upgrades the ledger schema on {@code dataSource}. Idempotent. Used by non-Spring
+     * callers (the CLI); in a Spring Boot app these same migrations are applied by Spring Boot's
+     * own Flyway from {@code classpath:db/migration}.
+     */
     public static void migrate(DataSource dataSource) {
         Flyway.configure().dataSource(dataSource).locations(LOCATION).load().migrate();
     }
