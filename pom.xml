@@ -39,11 +39,12 @@
         <picocli.version>4.7.6</picocli.version>
         <spring-boot.version>3.4.1</spring-boot.version>
         <!--
-          Pinned per CLAUDE.md: Spring AI's Advisor API is still evolving, so its
-          version is deliberate and reviewed. Not wired into any module yet; the
-          Spring AI capture path lands in Milestone 2.
+          Pinned per CLAUDE.md: Spring AI's Advisor API is deliberate and reviewed.
+          1.0.9 is the latest patch of the 1.0.x line, which targets Spring Boot 3.4.x
+          (our pin). Upgrading to a newer line (1.1 -> Boot 3.5, 2.0 -> newer) is a
+          separate, reviewed change with its own commit — never a drive-by bump.
         -->
-        <spring-ai.version>1.0.0</spring-ai.version>
+        <spring-ai.version>1.0.9</spring-ai.version>
 
         <!-- Plugin versions -->
         <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
@@ -73,6 +74,13 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-dependencies</artifactId>
                 <version>${spring-boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>

@@ -65,6 +65,18 @@ verifiable offline.
 
 See [`docs/SPEC.md`](docs/SPEC.md) for the frozen evidence format.
 
+## Compatibility
+
+| Tamra | Java | Spring Boot | Spring AI | PostgreSQL |
+|---|---|---|---|---|
+| 0.1.x | 21 | 3.4.x (pinned 3.4.1) | 1.0.x (pinned 1.0.9) | 15+ |
+
+Spring AI is an **optional** dependency of the starter: apps without it still get the
+ledger, async writer, `HumanApprovalRecorder`, and checkpointer; the LLM/tool-call capture
+advisor auto-configures only when Spring AI is on the classpath. Spring AI's Advisor API is
+still evolving, so its version is pinned deliberately — upgrades (e.g. to the 1.1 or 2.0
+lines, which track newer Spring Boot) are reviewed changes with their own commit.
+
 ## License
 
 [Apache 2.0](LICENSE).

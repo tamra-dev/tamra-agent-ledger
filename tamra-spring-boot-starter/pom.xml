@@ -32,6 +32,16 @@
             <artifactId>spring-boot-configuration-processor</artifactId>
             <optional>true</optional>
         </dependency>
+        <!--
+          Spring AI is optional: apps without it still get the ledger, writer, approval
+          API, and checkpointer; the capture advisor auto-configures only when Spring AI's
+          advisor API is on the classpath. Pinned deliberately (see parent pom).
+        -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-client-chat</artifactId>
+            <optional>true</optional>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
