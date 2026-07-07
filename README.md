@@ -77,6 +77,20 @@ happens on a background thread), the added latency per LLM call is **~20 microse
 (measured by `AgentIntegrationTest` against the offline demo model). Against a real
 multi-hundred-millisecond model call, that is **well under 1%**.
 
+Run the agent with the compose stack (it captures into the same ledger):
+
+```sh
+mvn -q package -DskipTests
+java -jar tamra-cli/target/tamra.jar keygen --keystore ./.tamra/keystore   # once; the agent needs a key
+docker compose up -d                                                       # postgres, seeder, agent (:8080)
+
+curl -X POST "http://localhost:8080/chat?message=what-time-is-it"          # -> LLM_CALL + TOOL_CALL events
+curl -X POST "http://localhost:8080/approve?subject=refund-42&decision=APPROVED"  # -> HUMAN_APPROVAL
+
+java -jar tamra-cli/target/tamra.jar verify \
+  --url jdbc:postgresql://localhost:5432/tamra --user tamra --password tamra   # -> ✓ Chain VALID
+```
+
 ## Compatibility
 
 | Tamra | Java | Spring Boot | Spring AI | PostgreSQL |

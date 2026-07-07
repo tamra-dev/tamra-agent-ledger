@@ -49,5 +49,27 @@ services:
       - "500"
     restart: "no"
 
+  # The demo Spring AI agent. It captures LLM/tool/approval events into the same ledger.
+  # Needs a signing key: run `tamra keygen --keystore ./.tamra/keystore` on the host first;
+  # it is mounted read-only below (keys never enter the image or git).
+  agent:
+    image: eclipse-temurin:21-jre
+    depends_on:
+      postgres:
+        condition: service_healthy
+      seeder:
+        condition: service_completed_successfully
+    ports:
+      - "${TAMRA_AGENT_PORT:-8080}:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/tamra
+      SPRING_DATASOURCE_USERNAME: tamra
+      SPRING_DATASOURCE_PASSWORD: tamra
+      TAMRA_KEYSTORE_PATH: /keystore
+    volumes:
+      - ./examples/spring-ai-agent/target/tamra-example-agent.jar:/agent.jar:ro
+      - ./.tamra/keystore:/keystore:ro
+    command: ["java", "-jar", "/agent.jar"]
+
 volumes:
   tamra-pgdata:
