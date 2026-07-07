@@ -1,0 +1,50 @@
+# Tamra edict — EU AI Act
+#
+# Maps Tamra evidence event types to the record-keeping obligations of the EU AI Act for
+# high-risk AI systems. This is a data file, not code: one excellent mapping, structured so
+# that ISO 42001, DPDP, and others can be added later as additional edicts, not new logic.
+# See docs/edicts.md for the format and a contribution guide.
+
+id: eu-ai-act
+version: "0.1"
+
+regulation:
+  name: "EU AI Act"
+  reference: "Regulation (EU) 2024/1689"
+  description: >
+    Record-keeping obligations for high-risk AI systems under the EU Artificial Intelligence
+    Act: automatic logging (Article 12), human oversight (Article 14), and log retention
+    (Article 19).
+
+rules:
+  - control: "Art. 12(1)"
+    title: "Automatic recording of events (logging)"
+    description: >
+      High-risk AI systems shall technically allow for the automatic recording of events
+      (logs) over the lifetime of the system. Tamra's automatic capture of model calls, tool
+      calls, and retrievals provides this record.
+    eventTypes: [LLM_CALL, TOOL_CALL, RETRIEVAL]
+
+  - control: "Art. 14"
+    title: "Human oversight"
+    description: >
+      High-risk AI systems shall be designed and developed so that they can be effectively
+      overseen by natural persons, including the ability to intervene or override. Recorded
+      human approval decisions evidence that oversight.
+    eventTypes: [HUMAN_APPROVAL]
+
+  - control: "Art. 19"
+    title: "Automatically generated logs — retention"
+    description: >
+      Providers shall keep the automatically generated logs for a period appropriate to the
+      intended purpose of the high-risk AI system, of at least six months. Every sealed event
+      contributes to that retained record.
+    eventTypes: [LLM_CALL, TOOL_CALL, RETRIEVAL, HUMAN_APPROVAL, SESSION_START, SESSION_END]
+
+retention:
+  control: "Art. 19"
+  minimumMonths: 6
+  description: >
+    Evidence must be retained for at least six months. Tamra satisfies this through the
+    append-only Postgres ledger plus archived .tamrapatra bundles under the operator's normal
+    backup policy (see docs/retention.md).

@@ -46,7 +46,9 @@ Anything that doesn't serve that demo is out of MVP scope.
 - `docs/` — SPEC.md, TAMRA-CONCEPT.md, TAMRA-MVP-PLAN.md, comparison page.
 
 Dependency rule: store, cli, and starter depend on core; core depends on nothing but
-the JDK, Jackson, and BouncyCastle (crypto). tamra-store may additionally depend on the
+the JDK, Jackson (jackson-databind, plus jackson-dataformat-yaml + its SnakeYAML engine
+for edict loading), and BouncyCastle (crypto). YAML parsing is pure computation, not the
+DB/network I/O the purity rule guards against. tamra-store may additionally depend on the
 PostgreSQL JDBC driver and Flyway (plus Testcontainers for tests) — never Spring. Never
 let Spring leak into core or store.
 
