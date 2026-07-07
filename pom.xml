@@ -18,13 +18,14 @@
         tamra-store               - Postgres append-only ledger: JDBC + Flyway, no Spring.
         tamra-spring-boot-starter - Spring Boot 3.x auto-configuration + Spring AI capture.
         tamra-cli                 - standalone runnable JAR (picocli): verify / export / anchor.
-      examples/ is intentionally NOT a module yet.
+      examples/spring-ai-agent  - the demo agent app (consumes the starter by dependency).
     -->
     <modules>
         <module>tamra-core</module>
         <module>tamra-store</module>
         <module>tamra-spring-boot-starter</module>
         <module>tamra-cli</module>
+        <module>examples/spring-ai-agent</module>
     </modules>
 
     <properties>
@@ -107,6 +108,11 @@
                 <artifactId>tamra-store</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>dev.tamra</groupId>
+                <artifactId>tamra-spring-boot-starter</artifactId>
+                <version>${project.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -117,6 +123,10 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>${maven-compiler-plugin.version}</version>
+                    <configuration>
+                        <!-- Retain parameter names: Spring MVC @RequestParam / Spring AI @ToolParam need them. -->
+                        <parameters>true</parameters>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>

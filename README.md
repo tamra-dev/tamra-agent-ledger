@@ -65,6 +65,18 @@ verifiable offline.
 
 See [`docs/SPEC.md`](docs/SPEC.md) for the frozen evidence format.
 
+## Example agent & capture overhead
+
+[`examples/spring-ai-agent`](examples/spring-ai-agent) is a small Spring AI web agent (a
+chat endpoint, two tools, one human-approval step) that becomes evidence-producing purely by
+adding the `tamra-spring-boot-starter` dependency. The only Tamra symbol anywhere in the app
+is `HumanApprovalRecorder`; `LLM_CALL` and `TOOL_CALL` capture require no code.
+
+Because capture is asynchronous (hash + enqueue on the calling thread; the ledger write
+happens on a background thread), the added latency per LLM call is **~20 microseconds**
+(measured by `AgentIntegrationTest` against the offline demo model). Against a real
+multi-hundred-millisecond model call, that is **well under 1%**.
+
 ## Compatibility
 
 | Tamra | Java | Spring Boot | Spring AI | PostgreSQL |

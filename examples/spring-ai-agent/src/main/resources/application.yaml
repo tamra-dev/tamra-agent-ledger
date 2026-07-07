@@ -1,0 +1,17 @@
+# The agent's own config. The only Tamra-specific keys are tamra.* — everything else is a
+# normal Spring Boot + Spring AI app. Values here are overridden by env vars in docker-compose.
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/tamra
+    username: tamra
+    password: tamra
+
+tamra:
+  keystore:
+    # Run `tamra keygen --keystore .tamra/keystore` first — Tamra never generates keys itself.
+    path: .tamra/keystore
+  checkpoint:
+    interval: 1m
