@@ -16,7 +16,8 @@ import picocli.CommandLine.Spec;
         mixinStandardHelpOptions = true,
         version = "tamra 0.1.0",
         description = "Tamra — the tamper-evident evidence ledger for AI agents.",
-        subcommands = {VerifyCommand.class, KeygenCommand.class, ExportCommand.class, SeedCommand.class})
+        subcommands = {VerifyCommand.class, KeygenCommand.class, ExportCommand.class,
+                AnchorCommand.class, SeedCommand.class})
 public final class TamraCli implements Runnable {
 
     @Spec

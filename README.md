@@ -60,7 +60,7 @@ verifiable offline.
 |---|---|
 | `tamra-core` | Canonical event model, RFC 8785 canonicalization, hash-chain engine, Ed25519 `Signer`. Pure Java 21 — no Spring, no I/O. |
 | `tamra-store` | Postgres append-only ledger: plain JDBC + Flyway. |
-| `tamra-cli` | Runnable JAR: `verify`, `verify --bundle`, `keygen`. |
+| `tamra-cli` | Runnable JAR: `verify`, `verify --bundle`, `keygen`, `export`, `anchor`. |
 | `tamra-spring-boot-starter` | Spring Boot / Spring AI capture (Milestone 2). |
 
 See [`docs/SPEC.md`](docs/SPEC.md) for the frozen evidence format.

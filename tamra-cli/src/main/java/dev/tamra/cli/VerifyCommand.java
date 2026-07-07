@@ -1,5 +1,7 @@
 package dev.tamra.cli;
 
+import dev.tamra.cli.anchor.Anchor;
+import dev.tamra.cli.anchor.AnchorLog;
 import dev.tamra.cli.bundle.Bundle;
 import dev.tamra.cli.bundle.BundleReader;
 import dev.tamra.core.chain.HashChain;
@@ -50,6 +52,10 @@ final class VerifyCommand implements Callable<Integer> {
             description = "Database password (or env TAMRA_DB_PASSWORD).")
     String password;
 
+    @Option(names = "--anchors", paramLabel = "<dir>",
+            description = "Git repo directory with an anchors.jsonl to cross-check the head against.")
+    Path anchors;
+
     @Spec
     CommandSpec spec;
 
@@ -89,7 +95,24 @@ final class VerifyCommand implements Callable<Integer> {
             return Report.broken(out, head.sequence(),
                     "chain head pointer does not match the sealed events (possible truncation)");
         }
-        return Report.valid(out, events.size(), head.sequence(), head.hash());
+        int code = Report.valid(out, events.size(), head.sequence(), head.hash());
+        if (anchors != null) {
+            reportAnchorStatus(out, head);
+        }
+        return code;
+    }
+
+    private void reportAnchorStatus(PrintWriter out, ChainHead head) {
+        List<Anchor> log = AnchorLog.read(anchors.resolve(AnchorLog.FILE_NAME));
+        if (log.isEmpty()) {
+            out.println("  anchors:       none found in " + anchors);
+        } else if (log.stream().anyMatch(a -> a.sequence() == head.sequence() && a.hash().equals(head.hash()))) {
+            out.println("  anchors:       current head is externally anchored");
+        } else {
+            out.println("  anchors:       current head NOT yet anchored (latest anchor: sequence "
+                    + log.get(log.size() - 1).sequence() + ")");
+        }
+        out.flush();
     }
 
     private Integer verifyBundle(PrintWriter out) throws Exception {
