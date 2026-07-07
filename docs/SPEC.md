@@ -187,10 +187,14 @@ the wire.
   the reference open implementation and lends the draft an independent adopter, while our
   native format keeps us free of any single vendor's roadmap.
 
-**TODO (revisit at Milestone 3).** Pin the exact draft version and revision, decide whether
-any receipt fields should be promoted into the native envelope, and confirm the export
-transform round-trips against the draft's own test vectors. Track under the Milestone 3
-export work (`tamra export --edict eu-ai-act`).
+**Milestone 3 status.** `tamra export` now emits **native Tamra receipts** (`receipts.jsonl`,
+`tamra.receipt/v0.1`): one self-describing line per event binding it to its content hash,
+previous hash, and the signed chain head. The transform to the IETF draft receipt format is
+**still outstanding** and deliberately deferred — the draft is a moving target, and a faithful
+transform must be validated against the draft's own test vectors, which is out of scope for
+the MVP export. Tracked as follow-up: pin the exact draft version/revision, decide whether any
+receipt fields should be promoted into the native envelope, and add the transform + round-trip
+tests.
 
 ---
 

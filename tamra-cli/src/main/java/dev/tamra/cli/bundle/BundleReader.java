@@ -1,5 +1,6 @@
 package dev.tamra.cli.bundle;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.tamra.core.crypto.SignedCheckpoint;
 import dev.tamra.core.model.EvidenceEvent;
@@ -15,13 +16,11 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-/**
- * Reads a provisional Agent Tamrapatra bundle written by {@link BundleWriter}. Pure local
- * file I/O — no network, no database (CLAUDE.md invariant 4).
- */
+/** Reads an Agent Tamrapatra bundle written by {@link BundleWriter}. Pure local file I/O. */
 public final class BundleReader {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final TypeReference<List<SignedCheckpoint>> CHECKPOINT_LIST = new TypeReference<>() {};
 
     private BundleReader() {}
 
@@ -35,23 +34,20 @@ public final class BundleReader {
             }
         }
 
-        BundleManifest manifest = parse(entries, BundleWriter.MANIFEST, BundleManifest.class);
-        SignedCheckpoint checkpoint = parse(entries, BundleWriter.CHECKPOINT, SignedCheckpoint.class);
+        BundleManifest manifest = JSON.readValue(require(entries, BundleWriter.MANIFEST), BundleManifest.class);
+        List<SignedCheckpoint> checkpoints = JSON.readValue(require(entries, BundleWriter.CHECKPOINTS), CHECKPOINT_LIST);
+        String publicKeyPem = new String(require(entries, BundleWriter.PUBLIC_KEY), StandardCharsets.UTF_8);
+        String edictYaml = new String(require(entries, BundleWriter.EDICT), StandardCharsets.UTF_8);
 
-        byte[] eventsBytes = require(entries, BundleWriter.EVENTS);
         List<EvidenceEvent> events = new ArrayList<>();
-        String text = new String(eventsBytes, StandardCharsets.UTF_8);
-        for (String line : text.split("\n")) {
+        String jsonl = new String(require(entries, BundleWriter.EVENTS), StandardCharsets.UTF_8);
+        for (String line : jsonl.split("\n")) {
             if (!line.isBlank()) {
-                events.add(MAPPER.readValue(line, EvidenceEvent.class));
+                events.add(JSON.readValue(line, EvidenceEvent.class));
             }
         }
 
-        return new Bundle(manifest, events, checkpoint);
-    }
-
-    private static <T> T parse(Map<String, byte[]> entries, String name, Class<T> type) throws IOException {
-        return MAPPER.readValue(require(entries, name), type);
+        return new Bundle(manifest, events, checkpoints, publicKeyPem, edictYaml);
     }
 
     private static byte[] require(Map<String, byte[]> entries, String name) throws IOException {

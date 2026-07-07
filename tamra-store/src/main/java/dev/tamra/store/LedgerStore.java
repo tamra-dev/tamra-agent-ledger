@@ -29,6 +29,13 @@ public interface LedgerStore {
      */
     List<SealedEvent> readRange(long fromInclusive, long toInclusive);
 
+    /**
+     * Reads sealed events whose ISO-8601 UTC timestamp is in {@code [fromInclusive,
+     * toInclusive]} (lexicographic on the timestamp string, which equals chronological order
+     * for UTC ISO-8601), ordered by sequence number.
+     */
+    List<SealedEvent> readByTimeRange(String fromInclusive, String toInclusive);
+
     /** The current chain head. */
     ChainHead head();
 }

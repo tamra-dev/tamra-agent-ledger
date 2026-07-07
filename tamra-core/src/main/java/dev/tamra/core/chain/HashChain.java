@@ -95,4 +95,40 @@ public final class HashChain {
         }
         return VerificationResult.ok();
     }
+
+    /**
+     * Verifies a contiguous slice of a chain that need not start at genesis — as an exported
+     * date range does (SPEC.md §3). For each event it recomputes the content hash and checks
+     * that consecutive events link (each {@code previousHash} equals the prior event's content
+     * hash and each sequence number is one greater). If the slice does start at sequence 0, the
+     * genesis link is also checked. Results are reported by the event's own sequence number.
+     */
+    public static VerificationResult verifySegment(List<SealedEvent> events) {
+        for (int index = 0; index < events.size(); index++) {
+            SealedEvent sealed = events.get(index);
+            EvidenceEvent event = sealed.event();
+            long sequence = event.sequenceNumber();
+
+            if (!event.contentHash().equals(sealed.contentHash())) {
+                return VerificationResult.brokenAt(sequence,
+                        "content hash mismatch: the event has been modified since it was sealed");
+            }
+            if (index == 0) {
+                if (sequence == 0 && !event.previousHash().equals(EvidenceEvent.GENESIS_PREVIOUS_HASH)) {
+                    return VerificationResult.brokenAt(sequence, "genesis event does not carry the genesis previousHash");
+                }
+            } else {
+                SealedEvent previous = events.get(index - 1);
+                if (sequence != previous.event().sequenceNumber() + 1) {
+                    return VerificationResult.brokenAt(sequence,
+                            "sequence is not contiguous with the previous event (" + previous.event().sequenceNumber() + ")");
+                }
+                if (!event.previousHash().equals(previous.contentHash())) {
+                    return VerificationResult.brokenAt(sequence,
+                            "previousHash does not link to the prior event's content hash");
+                }
+            }
+        }
+        return VerificationResult.ok();
+    }
 }

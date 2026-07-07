@@ -5,8 +5,13 @@ import dev.tamra.core.model.EvidenceEvent;
 import java.util.List;
 
 /**
- * The parsed contents of an Agent Tamrapatra bundle: its manifest, the events (in sequence
- * order), and the signed checkpoint attesting the chain head. Provisional layout for
- * Milestone 1; the full export format is finalized at Milestone 3.
+ * The parsed contents of an Agent Tamrapatra bundle: the manifest, the events (in sequence
+ * order), the signed checkpoint(s) attesting the segment head, the signing public key (PEM),
+ * and the raw edict YAML the report was built with. Everything needed to verify offline.
  */
-public record Bundle(BundleManifest manifest, List<EvidenceEvent> events, SignedCheckpoint checkpoint) {}
+public record Bundle(
+        BundleManifest manifest,
+        List<EvidenceEvent> events,
+        List<SignedCheckpoint> checkpoints,
+        String publicKeyPem,
+        String edictYaml) {}

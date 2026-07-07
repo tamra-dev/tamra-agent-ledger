@@ -44,6 +44,10 @@ public final class PostgresLedgerStore implements LedgerStore {
             "SELECT sequence_number, schema_version, previous_hash, content_hash, event_type, "
                     + "event_timestamp, actor, session_id, trace_id, payload_hash, attributes "
                     + "FROM evidence_events WHERE sequence_number BETWEEN ? AND ? ORDER BY sequence_number";
+    private static final String READ_TIME_RANGE =
+            "SELECT sequence_number, schema_version, previous_hash, content_hash, event_type, "
+                    + "event_timestamp, actor, session_id, trace_id, payload_hash, attributes "
+                    + "FROM evidence_events WHERE event_timestamp BETWEEN ? AND ? ORDER BY sequence_number";
     private static final String READ_HEAD =
             "SELECT head_sequence, head_hash FROM chain_heads WHERE id = 1";
 
@@ -112,6 +116,24 @@ public final class PostgresLedgerStore implements LedgerStore {
             }
         } catch (SQLException e) {
             throw new LedgerException("failed to read range [" + fromInclusive + ", " + toInclusive + "]", e);
+        }
+    }
+
+    @Override
+    public List<SealedEvent> readByTimeRange(String fromInclusive, String toInclusive) {
+        try (Connection connection = dataSource.getConnection();
+             PreparedStatement statement = connection.prepareStatement(READ_TIME_RANGE)) {
+            statement.setString(1, fromInclusive);
+            statement.setString(2, toInclusive);
+            try (ResultSet rs = statement.executeQuery()) {
+                List<SealedEvent> events = new ArrayList<>();
+                while (rs.next()) {
+                    events.add(readSealed(rs));
+                }
+                return events;
+            }
+        } catch (SQLException e) {
+            throw new LedgerException("failed to read time range [" + fromInclusive + ", " + toInclusive + "]", e);
         }
     }
 

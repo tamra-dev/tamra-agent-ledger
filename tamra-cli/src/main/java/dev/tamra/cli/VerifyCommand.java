@@ -6,10 +6,14 @@ import dev.tamra.core.chain.HashChain;
 import dev.tamra.core.chain.SealedEvent;
 import dev.tamra.core.chain.VerificationResult;
 import dev.tamra.core.crypto.SignedCheckpoint;
+import dev.tamra.core.edict.Edict;
+import dev.tamra.core.edict.EdictLoader;
 import dev.tamra.store.ChainHead;
 import dev.tamra.store.LedgerStore;
 import dev.tamra.store.postgres.PostgresLedgerStore;
+import java.io.ByteArrayInputStream;
 import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -91,28 +95,38 @@ final class VerifyCommand implements Callable<Integer> {
     private Integer verifyBundle(PrintWriter out) throws Exception {
         Bundle b = BundleReader.read(bundle);
         List<SealedEvent> sealed = b.events().stream().map(SealedEvent::seal).toList();
+        if (sealed.isEmpty()) {
+            return Report.broken(out, -1, "bundle contains no events");
+        }
 
-        VerificationResult result = HashChain.verifyChain(sealed);
+        // 1. The exported segment must be internally consistent.
+        VerificationResult result = HashChain.verifySegment(sealed);
         if (!result.valid()) {
             return Report.broken(out, result.brokenSequence(), result.detail());
         }
 
-        SignedCheckpoint checkpoint = b.checkpoint();
-        if (!checkpoint.verify()) {
-            out.println("✗ Chain BROKEN: checkpoint signature is INVALID");
-            out.flush();
-            return 1;
-        }
-        if (!sealed.isEmpty()) {
-            SealedEvent last = sealed.get(sealed.size() - 1);
-            if (last.event().sequenceNumber() != checkpoint.checkpoint().chainHeadSequence()
-                    || !last.contentHash().equals(checkpoint.checkpoint().chainHeadHash())) {
-                return Report.broken(out, last.event().sequenceNumber(),
-                        "signed checkpoint does not attest this bundle's chain head");
+        // 2. Every checkpoint signature must verify (offline, using the bundle's own public key).
+        for (SignedCheckpoint checkpoint : b.checkpoints()) {
+            if (!checkpoint.verify()) {
+                out.println("✗ Chain BROKEN: a checkpoint signature is INVALID");
+                out.flush();
+                return 1;
             }
         }
-        out.println("✓ Checkpoint signature verified (" + checkpoint.signatureAlgorithm() + ")");
-        return Report.valid(out, sealed.size(),
-                checkpoint.checkpoint().chainHeadSequence(), checkpoint.checkpoint().chainHeadHash());
+
+        // 3. A signed checkpoint must attest the segment's head event.
+        SealedEvent head = sealed.get(sealed.size() - 1);
+        boolean attested = b.checkpoints().stream().anyMatch(cp ->
+                cp.checkpoint().chainHeadSequence() == head.event().sequenceNumber()
+                        && cp.checkpoint().chainHeadHash().equals(head.contentHash()));
+        if (!attested) {
+            return Report.broken(out, head.event().sequenceNumber(),
+                    "no signed checkpoint attests the bundle's head event");
+        }
+
+        Edict edict = EdictLoader.load(new ByteArrayInputStream(b.edictYaml().getBytes(StandardCharsets.UTF_8)));
+        out.println("✓ Checkpoint signature verified (" + b.checkpoints().get(0).signatureAlgorithm() + ")");
+        out.println("  edict:  " + edict.id() + " v" + edict.version() + " (" + edict.regulation().name() + ")");
+        return Report.valid(out, sealed.size(), head.event().sequenceNumber(), head.contentHash());
     }
 }
