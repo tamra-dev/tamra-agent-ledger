@@ -2,6 +2,7 @@ package dev.tamra.cli;
 
 import dev.tamra.cli.anchor.Anchor;
 import dev.tamra.cli.anchor.AnchorLog;
+import dev.tamra.cli.anchor.TsaClient;
 import dev.tamra.cli.bundle.Bundle;
 import dev.tamra.cli.bundle.BundleReader;
 import dev.tamra.core.chain.HashChain;
@@ -20,7 +21,9 @@ import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.Base64;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.Callable;
 import picocli.CommandLine.Command;
@@ -114,11 +117,28 @@ final class VerifyCommand implements Callable<Integer> {
         List<Anchor> log = AnchorLog.read(anchors.resolve(AnchorLog.FILE_NAME));
         if (log.isEmpty()) {
             out.println("  anchors:       none found in " + anchors);
-        } else if (log.stream().anyMatch(a -> a.sequence() == sequence && a.hash().equals(hash))) {
-            out.println("  anchors:       head is externally anchored");
-        } else {
+            out.flush();
+            return;
+        }
+        Anchor match = log.stream()
+                .filter(a -> a.sequence() == sequence && a.hash().equals(hash))
+                .reduce((first, second) -> second) // the most recent match
+                .orElse(null);
+        if (match == null) {
             out.println("  anchors:       head NOT anchored (latest anchor: sequence "
                     + log.get(log.size() - 1).sequence() + ")");
+            out.flush();
+            return;
+        }
+        out.println("  anchors:       head is externally anchored");
+        if (match.tsaTokenB64() != null && !match.tsaTokenB64().isBlank()) {
+            try {
+                Instant timestamp = TsaClient.verifyToken(
+                        Base64.getDecoder().decode(match.tsaTokenB64()), HexFormat.of().parseHex(hash));
+                out.println("  tsa:           RFC 3161 timestamp valid — TSA-dated " + timestamp);
+            } catch (RuntimeException invalid) {
+                out.println("  tsa:           timestamp token INVALID: " + invalid.getMessage());
+            }
         }
         out.flush();
     }

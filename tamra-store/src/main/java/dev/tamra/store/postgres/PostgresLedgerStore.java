@@ -72,7 +72,12 @@ public final class PostgresLedgerStore implements LedgerStore {
             return List.of();
         }
         try (Connection connection = dataSource.getConnection()) {
+            int previousIsolation = connection.getTransactionIsolation();
             connection.setAutoCommit(false);
+            // The no-fork guarantee relies on READ COMMITTED semantics (a blocked FOR UPDATE
+            // re-reads the latest committed head). Pin it so a pool defaulting to a stricter
+            // level can't turn concurrent appends into serialization failures.
+            connection.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
             try {
                 ChainHead head = lockHead(connection);
                 long sequence = head.sequence();
@@ -95,10 +100,11 @@ public final class PostgresLedgerStore implements LedgerStore {
                 connection.commit();
                 return sealedEvents;
             } catch (SQLException | RuntimeException e) {
-                connection.rollback();
+                quietlyRollback(connection);
                 throw e;
             } finally {
-                connection.setAutoCommit(true);
+                // Reset quietly so a failure here can never abandon an already-committed result.
+                quietlyReset(connection, previousIsolation);
             }
         } catch (SQLException e) {
             throw new LedgerException("failed to append " + events.size() + " event(s)", e);
@@ -185,6 +191,27 @@ public final class PostgresLedgerStore implements LedgerStore {
             statement.setLong(1, sequence);
             statement.setString(2, hash);
             statement.executeUpdate();
+        }
+    }
+
+    private static void quietlyRollback(Connection connection) {
+        try {
+            connection.rollback();
+        } catch (SQLException ignored) {
+            // preserve the original failure; a failed rollback must not mask it
+        }
+    }
+
+    private static void quietlyReset(Connection connection, int previousIsolation) {
+        try {
+            connection.setAutoCommit(true);
+        } catch (SQLException ignored) {
+            // connection is being returned/closed anyway
+        }
+        try {
+            connection.setTransactionIsolation(previousIsolation);
+        } catch (SQLException ignored) {
+            // best effort for pooled connections
         }
     }
 

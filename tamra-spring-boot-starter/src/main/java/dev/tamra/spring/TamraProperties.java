@@ -55,12 +55,37 @@ public class TamraProperties {
          */
         private int queueSize = 10_000;
 
+        /**
+         * How long the writer retries a failing store before giving up on a batch and spilling
+         * it to the dead-letter file (prevents an outage or poison event from wedging the app).
+         */
+        private Duration maxRetry = Duration.ofSeconds(60);
+
+        /** File that un-persistable events are spilled to (one canonical event JSON per line). */
+        private String deadLetterPath = ".tamra/dead-letter.jsonl";
+
         public int getQueueSize() {
             return queueSize;
         }
 
         public void setQueueSize(int queueSize) {
             this.queueSize = queueSize;
+        }
+
+        public Duration getMaxRetry() {
+            return maxRetry;
+        }
+
+        public void setMaxRetry(Duration maxRetry) {
+            this.maxRetry = maxRetry;
+        }
+
+        public String getDeadLetterPath() {
+            return deadLetterPath;
+        }
+
+        public void setDeadLetterPath(String deadLetterPath) {
+            this.deadLetterPath = deadLetterPath;
         }
     }
 

@@ -6,6 +6,15 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.Collection;
+import org.bouncycastle.cert.X509CertificateHolder;
+import org.bouncycastle.cms.CMSSignedData;
+import org.bouncycastle.cms.SignerInformationVerifier;
+import org.bouncycastle.cms.jcajce.JcaSimpleSignerInfoVerifierBuilder;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import org.bouncycastle.operator.OperatorCreationException;
 import org.bouncycastle.tsp.TSPAlgorithms;
 import org.bouncycastle.tsp.TSPException;
 import org.bouncycastle.tsp.TimeStampRequest;
@@ -63,6 +72,37 @@ public final class TsaClient {
             throw new AnchorException("failed to obtain timestamp from " + tsaUrl, e);
         } catch (TSPException e) {
             throw new AnchorException("invalid TSA response from " + tsaUrl, e);
+        }
+    }
+
+    /**
+     * Validates an RFC 3161 timestamp token: checks it is a well-formed token signed by the
+     * certificate embedded in it, and that its message imprint matches {@code expectedSha256Digest}
+     * (the 32-byte SHA-256 of the anchored chain head). Returns the TSA's timestamp. Throws if the
+     * token is malformed, its signature is invalid, or it does not cover the given head.
+     *
+     * <p>As with a bundle's public key, trusting the <em>identity</em> of the TSA (its root
+     * certificate) is done out of band; this method proves the token is authentic and covers this
+     * exact head.
+     */
+    public static Instant verifyToken(byte[] tokenBytes, byte[] expectedSha256Digest) {
+        try {
+            TimeStampToken token = new TimeStampToken(new CMSSignedData(tokenBytes));
+            if (!Arrays.equals(token.getTimeStampInfo().getMessageImprintDigest(), expectedSha256Digest)) {
+                throw new AnchorException("TSA token does not cover this chain head");
+            }
+            Collection<X509CertificateHolder> signerCerts = token.getCertificates().getMatches(token.getSID());
+            if (signerCerts.isEmpty()) {
+                throw new AnchorException("TSA token carries no signer certificate");
+            }
+            SignerInformationVerifier verifier = new JcaSimpleSignerInfoVerifierBuilder()
+                    .setProvider(new BouncyCastleProvider())
+                    .build(signerCerts.iterator().next());
+            token.validate(verifier);
+            return token.getTimeStampInfo().getGenTime().toInstant();
+        } catch (TSPException | org.bouncycastle.cms.CMSException | java.security.cert.CertificateException
+                | OperatorCreationException | IOException e) {
+            throw new AnchorException("invalid TSA timestamp token", e);
         }
     }
 }

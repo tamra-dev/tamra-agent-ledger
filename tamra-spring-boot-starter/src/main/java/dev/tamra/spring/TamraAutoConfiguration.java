@@ -70,7 +70,9 @@ public class TamraAutoConfiguration {
     @Bean(destroyMethod = "close")
     @ConditionalOnMissingBean
     public AsyncLedgerWriter tamraLedgerWriter(LedgerStore ledgerStore, TamraProperties properties) {
-        return new AsyncLedgerWriter(ledgerStore, properties.getAsync().getQueueSize());
+        TamraProperties.Async async = properties.getAsync();
+        return new AsyncLedgerWriter(ledgerStore, async.getQueueSize(),
+                Path.of(async.getDeadLetterPath()), async.getMaxRetry().toMillis());
     }
 
     @Bean

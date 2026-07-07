@@ -2,6 +2,11 @@ package dev.tamra.spring;
 
 import dev.tamra.core.model.EvidenceEvent;
 import dev.tamra.store.LedgerStore;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
@@ -14,23 +19,36 @@ import java.util.concurrent.atomic.AtomicLong;
  * thread. A single consumer thread drains the queue and appends in batches, which both keeps
  * capture off the hot path and preserves a single-writer sequence.
  *
- * <p>Per CLAUDE.md, events are <b>never silently dropped</b>: the queue is bounded, and when it
- * is full {@link #submit} blocks the producer (backpressure) rather than discarding. A gap in
- * the chain is worse than latency.
+ * <p>Per CLAUDE.md, events are <b>never silently dropped</b>. The queue is bounded, so when it is
+ * full {@link #submit} blocks the producer (backpressure) rather than discarding. Store failures
+ * are retried with backoff; if the store stays unavailable past the retry budget (or a specific
+ * event is un-persistable), the batch is written to a durable <b>dead-letter</b> file instead of
+ * retrying forever — which prevents one poison event or a DB outage from wedging the whole
+ * application, while still preserving the evidence for later reprocessing.
  */
 public final class AsyncLedgerWriter implements AutoCloseable {
 
     private static final int DRAIN_BATCH = 256;
+    private static final long SHUTDOWN_RETRY_MILLIS = 250;
 
     private final LedgerStore store;
     private final BlockingQueue<EvidenceEvent> queue;
     private final Thread consumer;
     private final AtomicLong submitted = new AtomicLong();
-    private final AtomicLong persisted = new AtomicLong();
+    private final AtomicLong settled = new AtomicLong(); // persisted OR dead-lettered
+    private final Path deadLetterFile;
+    private final long maxRetryMillis;
     private volatile boolean running = true;
 
+    /** Convenience for tests / simple use: no dead-letter file, 60s retry budget. */
     public AsyncLedgerWriter(LedgerStore store, int queueSize) {
+        this(store, queueSize, null, TimeUnit.SECONDS.toMillis(60));
+    }
+
+    public AsyncLedgerWriter(LedgerStore store, int queueSize, Path deadLetterFile, long maxRetryMillis) {
         this.store = store;
+        this.deadLetterFile = deadLetterFile;
+        this.maxRetryMillis = maxRetryMillis;
         this.queue = new LinkedBlockingQueue<>(queueSize);
         this.consumer = new Thread(this::consume, "tamra-ledger-writer");
         this.consumer.setDaemon(true);
@@ -49,10 +67,10 @@ public final class AsyncLedgerWriter implements AutoCloseable {
         }
     }
 
-    /** Blocks until every event submitted before this call has been persisted. */
+    /** Blocks until every event submitted before this call has been settled (persisted or spilled). */
     public void flush() {
         long target = submitted.get();
-        while (persisted.get() < target) {
+        while (settled.get() < target) {
             sleepBriefly();
         }
     }
@@ -75,22 +93,21 @@ public final class AsyncLedgerWriter implements AutoCloseable {
                 queue.drainTo(batch, DRAIN_BATCH - 1);
                 try {
                     appendWithRetry(batch);
-                    persisted.addAndGet(batch.size());
-                } catch (RuntimeException e) {
-                    // Only reachable while shutting down with a persistently failing store; count
-                    // the batch as settled so flush() cannot block, and surface it loudly.
-                    persisted.addAndGet(batch.size());
-                    System.err.println("tamra: abandoned " + batch.size() + " event(s) during shutdown: " + e.getMessage());
+                } catch (RuntimeException giveUp) {
+                    // The store is persistently failing (outage or a poison event). Preserve the
+                    // events durably instead of retrying forever and wedging the pipeline.
+                    deadLetter(batch, giveUp);
                 }
+                settled.addAndGet(batch.size());
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                // Keep draining what is already queued so nothing is lost, then the loop exits.
+                // keep draining what is already queued, then the loop exits
             }
         }
     }
 
     private void appendWithRetry(List<EvidenceEvent> batch) {
-        // Never drop: retry transient store failures with backoff instead of discarding events.
+        long start = System.nanoTime();
         int attempt = 0;
         while (true) {
             try {
@@ -98,13 +115,46 @@ public final class AsyncLedgerWriter implements AutoCloseable {
                 return;
             } catch (RuntimeException e) {
                 attempt++;
-                if (!running && attempt > 50) {
-                    // Shutting down and the store is persistently failing; surface loudly.
-                    throw e;
+                long elapsedMillis = (System.nanoTime() - start) / 1_000_000L;
+                long budget = running ? maxRetryMillis : SHUTDOWN_RETRY_MILLIS;
+                if (elapsedMillis >= budget) {
+                    throw e; // give up -> caller dead-letters the batch
                 }
-                System.err.println("tamra: ledger append failed (attempt " + attempt + "), retrying: " + e.getMessage());
+                if (attempt == 1 || attempt % 20 == 0) {
+                    System.err.println("tamra: ledger append failing (attempt " + attempt + ", "
+                            + elapsedMillis + "ms elapsed), retrying: " + e.getMessage());
+                }
                 sleepBriefly();
             }
+        }
+    }
+
+    private void deadLetter(List<EvidenceEvent> batch, RuntimeException cause) {
+        if (deadLetterFile != null) {
+            try {
+                Path parent = deadLetterFile.toAbsolutePath().getParent();
+                if (parent != null) {
+                    Files.createDirectories(parent);
+                }
+                StringBuilder lines = new StringBuilder();
+                for (EvidenceEvent event : batch) {
+                    lines.append(event.canonicalJson()).append('\n');
+                }
+                Files.writeString(deadLetterFile, lines.toString(), StandardCharsets.UTF_8,
+                        StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                System.err.println("tamra: could not persist " + batch.size() + " event(s) after retries ("
+                        + cause.getMessage() + "); spilled to dead-letter file " + deadLetterFile);
+                return;
+            } catch (IOException io) {
+                System.err.println("tamra: FAILED to spill " + batch.size() + " event(s) to "
+                        + deadLetterFile + ": " + io.getMessage());
+            }
+        }
+        // Last resort: emit the evidence to stderr so it is at least in the logs, never nowhere.
+        System.err.println("tamra: no dead-letter file; dumping " + batch.size()
+                + " unpersisted event(s) to stderr (" + cause.getMessage() + ")");
+        for (EvidenceEvent event : batch) {
+            System.err.println("tamra dead-letter: " + event.canonicalJson());
         }
     }
 
