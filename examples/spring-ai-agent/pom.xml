@@ -15,6 +15,14 @@
     <name>Tamra Example — Spring AI Agent</name>
     <description>A small Spring AI agent wired to Tamra by adding one dependency. Not published.</description>
 
+    <!-- Demo app: never published to Maven Central. -->
+    <properties>
+        <maven.deploy.skip>true</maven.deploy.skip>
+        <gpg.skip>true</gpg.skip>
+        <maven.source.skip>true</maven.source.skip>
+        <maven.javadoc.skip>true</maven.javadoc.skip>
+    </properties>
+
     <dependencies>
         <!-- A normal Spring AI web agent's own dependencies. -->
         <dependency>
