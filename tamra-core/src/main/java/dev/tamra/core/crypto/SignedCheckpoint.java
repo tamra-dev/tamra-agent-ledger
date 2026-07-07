@@ -42,10 +42,18 @@ public record SignedCheckpoint(
                 signer.publicKeyPem());
     }
 
-    /** Verifies the signature against the checkpoint's canonical bytes using the embedded public key. */
+    /**
+     * Verifies the signature against the checkpoint's canonical bytes using the embedded public
+     * key. Returns {@code false} (never throws) for a malformed key or signature — an
+     * unparseable envelope is simply not verified.
+     */
     public boolean verify() {
-        Ed25519Signer verifier = Ed25519Signer.fromPublicKeyPem(publicKeyPem);
-        byte[] signature = Base64.getDecoder().decode(signatureBase64);
-        return verifier.verify(checkpoint.canonicalBytes(), signature);
+        try {
+            Ed25519Signer verifier = Ed25519Signer.fromPublicKeyPem(publicKeyPem);
+            byte[] signature = Base64.getDecoder().decode(signatureBase64);
+            return verifier.verify(checkpoint.canonicalBytes(), signature);
+        } catch (RuntimeException malformed) {
+            return false;
+        }
     }
 }

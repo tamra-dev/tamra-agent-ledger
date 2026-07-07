@@ -169,12 +169,17 @@ public final class JsonCanonicalizer {
     }
 
     /**
-     * Serializes a finite double exactly as ECMAScript's {@code Number.prototype.toString()}
-     * (and therefore RFC 8785) requires: the shortest decimal that round-trips, formatted
-     * with ES6 placement of the decimal point / exponent.
+     * Serializes a finite double per ECMAScript's {@code Number.prototype.toString()} (and thus
+     * RFC 8785): the shortest round-tripping decimal, with ES6 placement of the decimal point /
+     * exponent. Relies on {@link Double#toString(double)} (JDK 19+) for the digits, reformatting
+     * the layout to ES6.
      *
-     * <p>Relies on {@link Double#toString(double)}, which since JDK 19 yields the shortest
-     * round-tripping decimal; only the layout differs from ES6, which this method fixes up.
+     * <p>Caveat: for a handful of subnormal doubles (e.g. {@code Double.MIN_VALUE}) Java's
+     * {@code Double.toString} is round-tripping but not the ES6-shortest form, so the output can
+     * differ from a strict JCS implementation. This does not affect Tamra's chain: the canonical
+     * event and checkpoint models contain only strings and a {@code long} — no double ever
+     * enters a sealed hash. The full number path exists for correctness/interop of the general
+     * canonicalizer only.
      */
     static String ecmaNumberToString(double value) {
         if (value == 0.0) {

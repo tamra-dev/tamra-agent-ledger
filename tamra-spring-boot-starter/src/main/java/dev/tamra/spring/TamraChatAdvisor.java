@@ -27,6 +27,18 @@ import org.springframework.core.Ordered;
  * <p>Only payload <b>hashes</b> plus metadata (model, token counts, tool name) are recorded
  * unless full-payload capture is enabled (CLAUDE.md invariant 5). Capture never throws into
  * the agent: any failure is swallowed so instrumentation cannot break the actual call.
+ *
+ * <p><b>Known limitations (roadmap):</b>
+ * <ul>
+ *   <li><b>Tool calls:</b> this advisor records the tool calls present in the
+ *       {@code ChatResponse} it observes. When a provider executes tools <i>internally</i> and
+ *       returns only the final assistant text, those tool calls are not in the observed
+ *       response and are therefore not captured. Robust per-round tool capture needs a
+ *       {@code ToolCallingManager}/tool-callback hook rather than an outer advisor — a planned
+ *       follow-up. Capture is correct for flows where the response carries the tool calls.</li>
+ *   <li><b>Streaming:</b> only {@link CallAdvisor} is implemented, so {@code ChatClient.stream()}
+ *       calls are not captured. Streaming capture (a {@code StreamAdvisor}) is future work.</li>
+ * </ul>
  */
 public final class TamraChatAdvisor implements CallAdvisor {
 

@@ -47,4 +47,11 @@ class CheckpointTest {
 
         assertFalse(tampered.verify());
     }
+
+    @Test
+    void malformedSignatureVerifiesFalseRatherThanThrowing() {
+        SignedCheckpoint malformed = new SignedCheckpoint(
+                sample(), "Ed25519", "not-valid-base64!!!", Ed25519Signer.generate().publicKeyPem());
+        assertFalse(malformed.verify());
+    }
 }
