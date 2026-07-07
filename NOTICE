@@ -1,0 +1,17 @@
+Tamra — the tamper-evident evidence ledger for AI agents
+Copyright 2026 The Tamra Authors
+
+This product is licensed under the Apache License, Version 2.0 (see the LICENSE file).
+
+This product includes software developed by third parties under Apache-2.0-compatible
+licenses, including:
+
+  - FasterXML Jackson (jackson-databind, jackson-dataformat-yaml) — Apache License 2.0
+  - SnakeYAML — Apache License 2.0
+  - The Legion of the Bouncy Castle (bcprov-jdk18on, bcpkix-jdk18on) — MIT-style (Bouncy Castle) license
+  - picocli — Apache License 2.0
+  - PostgreSQL JDBC Driver (pgjdbc) — BSD 2-Clause
+  - Flyway — Apache License 2.0
+  - Spring Boot and Spring AI — Apache License 2.0
+
+Their respective copyrights and license terms apply to those components.

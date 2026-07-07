@@ -1,12 +1,20 @@
 # Tamra — the tamper-evident evidence ledger for AI agents
 
-> 🚧 **Work in progress.** Being built milestone by milestone per
-> [`docs/TAMRA-MVP-PLAN.md`](docs/TAMRA-MVP-PLAN.md). Not yet released.
+**The fully open, self-hosted evidence ledger for AI agents — your database, your keys, no API key.**
 
-The fully open, self-hosted evidence ledger for AI agents: it seals agent events into a
-SHA-256 hash chain in **your** PostgreSQL, signs checkpoints with **your** Ed25519 keys, and
-lets an auditor verify everything offline with nothing but `openssl`. Your database, your
-keys, no API key, no cloud in the loop.
+<!-- Demo GIF placeholder — replace with docs/demo.gif before launch. -->
+> _Demo: add one dependency → run your agent → tamper with the database by hand →
+> `tamra verify` catches it → `tamra export` produces a signed Agent Tamrapatra.
+> "No signup, no API key, no data left this machine."_
+
+> 🚧 **Pre-release.** The API and the 0.1.0 Maven Central release are being finalized
+> (Milestone 4).
+
+Tamra seals agent events (LLM calls, tool calls, human approvals) into a SHA-256 hash chain
+in **your** PostgreSQL, signs checkpoints with **your** Ed25519 keys, maps them to regulatory
+controls (EU AI Act Articles 12/14/19), and exports signed, portable evidence bundles that an
+auditor can verify offline with nothing but `openssl`. No API key, no cloud in the loop, zero
+marginal cost per event.
 
 ## Quickstart — a verified chain, then catch a tamper
 
@@ -42,6 +50,33 @@ Tear it down (removes the data volume) with:
 ```sh
 docker compose down -v
 ```
+
+## Export a portable evidence bundle
+
+`tamra export` produces an **Agent Tamrapatra** (`.tamrapatra`) — a signed, self-contained zip
+(events, checkpoints, the signing public key, the compliance edict, native receipts, and a
+`REPORT.html`) that verifies fully offline, no database and no network:
+
+```sh
+J="java -jar tamra-cli/target/tamra.jar"
+$J export --from 2026-06-01 --to 2026-06-30 --edict eu-ai-act --out q2.tamrapatra \
+  --url jdbc:postgresql://localhost:5432/tamra --user tamra --password tamra
+
+$J verify --bundle q2.tamrapatra                              # ✓ Chain VALID (offline)
+$J verify --bundle q2.tamrapatra --pubkey operator.pub.pem    # also PIN the expected signer key
+```
+
+A bundle proves it is internally consistent and signed by *some* key on its own; to prove it
+was signed by **you**, the auditor pins your public key with `--pubkey` (or compares the
+printed signer fingerprint out of band). Publish the chain head to a git repo or an RFC 3161
+timestamp authority with `tamra anchor` for independent, dated proof.
+
+## Agent Tamrapatra — a copper plate for your agent
+
+_Tamra_ is Sanskrit for copper; a _tamrapatra_ is a copper-plate grant — a durable engraved
+record meant to outlast disputes. An **Agent Tamrapatra** is Tamra's exported evidence bundle:
+a portable, cryptographically sealed record of what your agent did that an auditor can verify
+later, offline, with tools they already trust.
 
 ## Keys
 
@@ -103,6 +138,31 @@ advisor auto-configures only when Spring AI is on the classpath. Spring AI's Adv
 still evolving, so its version is pinned deliberately — upgrades (e.g. to the 1.1 or 2.0
 lines, which track newer Spring Boot) are reviewed changes with their own commit.
 
+## Roadmap
+
+The MVP is deliberately narrow — one framework, one database, one regulation. The items below
+are explicit next steps and good first contributions, not hidden scope:
+
+- **Adapters** beyond Spring AI: LangChain4j, a Python adapter, MCP gateway interception.
+- **More edicts**: ISO 42001, SOC 2, DPDP — each is a YAML file, not new code (see
+  [`docs/edicts.md`](docs/edicts.md)).
+- **Backends & UI**: ClickHouse storage; a dashboard.
+- **Crypto**: ML-DSA (post-quantum) behind the existing `Signer` interface.
+- **Capture**: streaming (`ChatClient.stream()`) and tool-execution-loop tool-call capture.
+- **Interop**: the IETF agent-evidence draft receipt transform (SPEC §5).
+- **Anchoring**: scheduled anchoring; a hosted anchoring service.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+
+## Docs
+
+- [`docs/SPEC.md`](docs/SPEC.md) — the frozen evidence format
+- [`docs/comparison.md`](docs/comparison.md) — Tamra vs hosted evidence SaaS vs observability
+- [`docs/edicts.md`](docs/edicts.md) — mapping events to regulations
+- [`docs/retention.md`](docs/retention.md) — EU AI Act Article 19 posture
+- [`docs/verify-with-openssl.md`](docs/verify-with-openssl.md) — offline signature verification
+- [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
+
 ## License
 
-[Apache 2.0](LICENSE).
+[Apache 2.0](LICENSE). See [NOTICE](NOTICE).
