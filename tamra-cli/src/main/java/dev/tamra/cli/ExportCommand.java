@@ -122,7 +122,7 @@ final class ExportCommand implements Callable<Integer> {
                 fromIso,
                 toIso,
                 EvidenceEvent.formatTimestamp(Instant.now()));
-        BundleWriter.write(out, contents);
+        BundleWriter.write(out, contents, signer);
 
         out2.println("✓ Wrote " + out);
         out2.printf("  events:   %d (sequence %d to %d)%n", segment.size(), firstSeq, lastSeq);

@@ -11,6 +11,8 @@ import java.util.List;
  */
 public record Bundle(
         BundleManifest manifest,
+        byte[] rawManifest,
+        String manifestSignatureB64,
         List<EvidenceEvent> events,
         List<SignedCheckpoint> checkpoints,
         String publicKeyPem,

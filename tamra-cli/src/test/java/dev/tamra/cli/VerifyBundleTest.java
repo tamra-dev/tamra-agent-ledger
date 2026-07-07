@@ -22,8 +22,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -38,7 +43,7 @@ class VerifyBundleTest {
         return new Run(code, out.toString(), err.toString());
     }
 
-    private static Path writeBundle(Path dir) throws Exception {
+    private static Path writeBundleSignedBy(Path dir, Ed25519Signer signer, String name) throws Exception {
         HashChain chain = new HashChain();
         List<SealedEvent> events = new ArrayList<>();
         for (int i = 0; i < 20; i++) {
@@ -48,52 +53,86 @@ class VerifyBundleTest {
                     type, "2026-07-06T12:00:00Z", "agent://demo", "sess-1", "trace-1",
                     Sha256.hex(("payload-" + i).getBytes(UTF_8)), Map.of("i", String.valueOf(i)))));
         }
-        Ed25519Signer signer = Ed25519Signer.generate();
         SealedEvent head = events.get(events.size() - 1);
         SignedCheckpoint signed = SignedCheckpoint.sign(
                 Checkpoint.of(head.event().sequenceNumber(), head.contentHash(), Instant.parse("2026-07-06T12:00:00Z")),
                 signer);
-
         String edictYaml = new String(
                 VerifyBundleTest.class.getResourceAsStream("/edicts/eu-ai-act.edict.yaml").readAllBytes(), UTF_8);
         Edict edict = EdictLoader.builtIn("eu-ai-act");
 
-        Path bundle = dir.resolve("q2.tamrapatra");
+        Path bundle = dir.resolve(name);
         BundleWriter.write(bundle, new BundleContents(events, List.of(signed), signer.publicKeyPem(),
-                edict, edictYaml, "2026-04-01T00:00:00Z", "2026-06-30T23:59:59.999Z", "2026-07-06T12:00:00Z"));
+                edict, edictYaml, "2026-04-01T00:00:00Z", "2026-06-30T23:59:59.999Z", "2026-07-06T12:00:00Z"), signer);
         return bundle;
     }
 
     @Test
     void verifiesAValidBundleOffline(@TempDir Path dir) throws Exception {
-        Run run = run("verify", "--bundle", writeBundle(dir).toString());
+        Path bundle = writeBundleSignedBy(dir, Ed25519Signer.generate(), "q2.tamrapatra");
+        Run run = run("verify", "--bundle", bundle.toString());
         assertEquals(0, run.code(), () -> run.out() + run.err());
         assertTrue(run.out().contains("VALID"));
-        assertTrue(run.out().contains("eu-ai-act"), "should name the edict");
+        assertTrue(run.out().contains("eu-ai-act"));
+        assertTrue(run.out().contains("NOT pinned"), "should honestly say the key is unpinned");
+    }
+
+    @Test
+    void acceptsABundleWhosePinnedKeyMatches(@TempDir Path dir) throws Exception {
+        Ed25519Signer signer = Ed25519Signer.generate();
+        Path bundle = writeBundleSignedBy(dir, signer, "q2.tamrapatra");
+        Path pub = dir.resolve("trusted.pub.pem");
+        Files.writeString(pub, signer.publicKeyPem());
+
+        Run run = run("verify", "--bundle", bundle.toString(), "--pubkey", pub.toString());
+        assertEquals(0, run.code(), () -> run.out() + run.err());
+        assertTrue(run.out().contains("pinned — matches"));
+    }
+
+    @Test
+    void rejectsAReSignedForgeryWhenTheKeyIsPinned(@TempDir Path dir) throws Exception {
+        // Attacker builds a perfectly self-consistent bundle, signed with THEIR own key.
+        Path forged = writeBundleSignedBy(dir, Ed25519Signer.generate(), "forged.tamrapatra");
+        // The auditor pins the operator's real (different) key.
+        Path operatorPub = dir.resolve("operator.pub.pem");
+        Files.writeString(operatorPub, Ed25519Signer.generate().publicKeyPem());
+
+        Run run = run("verify", "--bundle", forged.toString(), "--pubkey", operatorPub.toString());
+        assertEquals(1, run.code());
+        assertTrue(run.out().contains("UNTRUSTED"), run.out());
     }
 
     @Test
     void detectsTamperingInAnEventLine(@TempDir Path dir) throws Exception {
-        Path bundle = writeBundle(dir);
-        tamperFirstEventLine(bundle);
+        Path bundle = writeBundleSignedBy(dir, Ed25519Signer.generate(), "q2.tamrapatra");
+        tamperEntry(bundle, "events.jsonl", s -> s.replaceFirst("agent://demo", "agent://hackr"));
         Run run = run("verify", "--bundle", bundle.toString());
         assertEquals(1, run.code());
         assertTrue((run.out() + run.err()).contains("BROKEN"));
     }
 
-    private static void tamperFirstEventLine(Path bundle) throws Exception {
-        var entries = new java.util.LinkedHashMap<String, byte[]>();
-        try (var zin = new java.util.zip.ZipInputStream(Files.newInputStream(bundle))) {
-            java.util.zip.ZipEntry e;
+    @Test
+    void detectsASwappedEdict(@TempDir Path dir) throws Exception {
+        Path bundle = writeBundleSignedBy(dir, Ed25519Signer.generate(), "q2.tamrapatra");
+        // Swap the edict for a modified one — the signed manifest's edict hash no longer matches.
+        tamperEntry(bundle, "edict.yaml", s -> s.replace("EU AI Act", "Weakened Act"));
+        Run run = run("verify", "--bundle", bundle.toString());
+        assertEquals(1, run.code());
+        assertTrue((run.out() + run.err()).contains("edict.yaml does not match"), run.out());
+    }
+
+    private static void tamperEntry(Path bundle, String name, UnaryOperator<String> transform) throws Exception {
+        Map<String, byte[]> entries = new LinkedHashMap<>();
+        try (ZipInputStream zin = new ZipInputStream(Files.newInputStream(bundle))) {
+            ZipEntry e;
             while ((e = zin.getNextEntry()) != null) {
                 entries.put(e.getName(), zin.readAllBytes());
             }
         }
-        String events = new String(entries.get("events.jsonl"), UTF_8).replaceFirst("agent://demo", "agent://hackr");
-        entries.put("events.jsonl", events.getBytes(UTF_8));
-        try (var zout = new java.util.zip.ZipOutputStream(Files.newOutputStream(bundle))) {
+        entries.put(name, transform.apply(new String(entries.get(name), UTF_8)).getBytes(UTF_8));
+        try (ZipOutputStream zout = new ZipOutputStream(Files.newOutputStream(bundle))) {
             for (var entry : entries.entrySet()) {
-                zout.putNextEntry(new java.util.zip.ZipEntry(entry.getKey()));
+                zout.putNextEntry(new ZipEntry(entry.getKey()));
                 zout.write(entry.getValue());
                 zout.closeEntry();
             }

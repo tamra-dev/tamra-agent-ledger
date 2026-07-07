@@ -1,5 +1,6 @@
 package dev.tamra.core.crypto;
 
+import dev.tamra.core.util.Sha256;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.security.SecureRandom;
@@ -102,6 +103,24 @@ public final class Ed25519Signer implements Signer {
         } catch (IOException e) {
             throw new UncheckedIOException("failed to encode public key", e);
         }
+    }
+
+    /**
+     * A stable fingerprint of the public key: the lowercase hex SHA-256 of its
+     * SubjectPublicKeyInfo DER. An auditor compares this against the operator's known key,
+     * out of band, to confirm a bundle was signed by the real ledger key and not a forger's.
+     */
+    public String publicKeyFingerprint() {
+        try {
+            return Sha256.hex(SubjectPublicKeyInfoFactory.createSubjectPublicKeyInfo(publicKey).getEncoded());
+        } catch (IOException e) {
+            throw new UncheckedIOException("failed to encode public key", e);
+        }
+    }
+
+    /** The fingerprint (see {@link #publicKeyFingerprint()}) of a public key given as PEM. */
+    public static String fingerprintOf(String publicKeyPem) {
+        return fromPublicKeyPem(publicKeyPem).publicKeyFingerprint();
     }
 
     /**

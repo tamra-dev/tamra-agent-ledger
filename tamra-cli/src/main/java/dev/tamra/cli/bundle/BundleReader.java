@@ -34,7 +34,10 @@ public final class BundleReader {
             }
         }
 
-        BundleManifest manifest = JSON.readValue(require(entries, BundleWriter.MANIFEST), BundleManifest.class);
+        byte[] rawManifest = require(entries, BundleWriter.MANIFEST);
+        BundleManifest manifest = JSON.readValue(rawManifest, BundleManifest.class);
+        String manifestSignatureB64 =
+                new String(require(entries, BundleWriter.MANIFEST_SIG), StandardCharsets.UTF_8).trim();
         List<SignedCheckpoint> checkpoints = JSON.readValue(require(entries, BundleWriter.CHECKPOINTS), CHECKPOINT_LIST);
         String publicKeyPem = new String(require(entries, BundleWriter.PUBLIC_KEY), StandardCharsets.UTF_8);
         String edictYaml = new String(require(entries, BundleWriter.EDICT), StandardCharsets.UTF_8);
@@ -47,7 +50,7 @@ public final class BundleReader {
             }
         }
 
-        return new Bundle(manifest, events, checkpoints, publicKeyPem, edictYaml);
+        return new Bundle(manifest, rawManifest, manifestSignatureB64, events, checkpoints, publicKeyPem, edictYaml);
     }
 
     private static byte[] require(Map<String, byte[]> entries, String name) throws IOException {

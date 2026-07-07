@@ -7,16 +7,20 @@ import dev.tamra.cli.bundle.BundleReader;
 import dev.tamra.core.chain.HashChain;
 import dev.tamra.core.chain.SealedEvent;
 import dev.tamra.core.chain.VerificationResult;
+import dev.tamra.core.crypto.Ed25519Signer;
 import dev.tamra.core.crypto.SignedCheckpoint;
 import dev.tamra.core.edict.Edict;
 import dev.tamra.core.edict.EdictLoader;
+import dev.tamra.core.util.Sha256;
 import dev.tamra.store.ChainHead;
 import dev.tamra.store.LedgerStore;
 import dev.tamra.store.postgres.PostgresLedgerStore;
 import java.io.ByteArrayInputStream;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.Callable;
 import picocli.CommandLine.Command;
@@ -55,6 +59,10 @@ final class VerifyCommand implements Callable<Integer> {
     @Option(names = "--anchors", paramLabel = "<dir>",
             description = "Git repo directory with an anchors.jsonl to cross-check the head against.")
     Path anchors;
+
+    @Option(names = "--pubkey", paramLabel = "<file>",
+            description = "With --bundle: pin the expected signer public key (PEM); fail if the bundle's key differs.")
+    Path pubkey;
 
     @Spec
     CommandSpec spec;
@@ -97,19 +105,19 @@ final class VerifyCommand implements Callable<Integer> {
         }
         int code = Report.valid(out, events.size(), head.sequence(), head.hash());
         if (anchors != null) {
-            reportAnchorStatus(out, head);
+            reportAnchorStatus(out, head.sequence(), head.hash());
         }
         return code;
     }
 
-    private void reportAnchorStatus(PrintWriter out, ChainHead head) {
+    private void reportAnchorStatus(PrintWriter out, long sequence, String hash) {
         List<Anchor> log = AnchorLog.read(anchors.resolve(AnchorLog.FILE_NAME));
         if (log.isEmpty()) {
             out.println("  anchors:       none found in " + anchors);
-        } else if (log.stream().anyMatch(a -> a.sequence() == head.sequence() && a.hash().equals(head.hash()))) {
-            out.println("  anchors:       current head is externally anchored");
+        } else if (log.stream().anyMatch(a -> a.sequence() == sequence && a.hash().equals(hash))) {
+            out.println("  anchors:       head is externally anchored");
         } else {
-            out.println("  anchors:       current head NOT yet anchored (latest anchor: sequence "
+            out.println("  anchors:       head NOT anchored (latest anchor: sequence "
                     + log.get(log.size() - 1).sequence() + ")");
         }
         out.flush();
@@ -127,18 +135,37 @@ final class VerifyCommand implements Callable<Integer> {
         if (!result.valid()) {
             return Report.broken(out, result.brokenSequence(), result.detail());
         }
+        SealedEvent head = sealed.get(sealed.size() - 1);
 
-        // 2. Every checkpoint signature must verify (offline, using the bundle's own public key).
+        // The signer identity for the whole bundle is the manifest-signature key.
+        String signerFingerprint = Ed25519Signer.fingerprintOf(b.publicKeyPem());
+        Ed25519Signer verifier = Ed25519Signer.fromPublicKeyPem(b.publicKeyPem());
+
+        // 2. The signed manifest binds the head, the window, and the edict to the signer key.
+        if (!verifier.verify(b.rawManifest(), Base64.getDecoder().decode(b.manifestSignatureB64()))) {
+            return Report.broken(out, head.event().sequenceNumber(), "manifest signature is INVALID");
+        }
+        String edictHash = Sha256.hex(b.edictYaml().getBytes(StandardCharsets.UTF_8));
+        if (!edictHash.equals(b.manifest().edictSha256())) {
+            return Report.broken(out, head.event().sequenceNumber(), "edict.yaml does not match the signed manifest");
+        }
+        if (head.event().sequenceNumber() != b.manifest().chainHeadSequence()
+                || !head.contentHash().equals(b.manifest().chainHeadHash())) {
+            return Report.broken(out, head.event().sequenceNumber(), "events do not match the signed manifest head");
+        }
+
+        // 3. Every checkpoint verifies, is signed by the SAME key, and one attests the head.
         for (SignedCheckpoint checkpoint : b.checkpoints()) {
             if (!checkpoint.verify()) {
                 out.println("✗ Chain BROKEN: a checkpoint signature is INVALID");
                 out.flush();
                 return 1;
             }
+            if (!Ed25519Signer.fingerprintOf(checkpoint.publicKeyPem()).equals(signerFingerprint)) {
+                return Report.broken(out, head.event().sequenceNumber(),
+                        "a checkpoint is signed by a different key than the manifest");
+            }
         }
-
-        // 3. A signed checkpoint must attest the segment's head event.
-        SealedEvent head = sealed.get(sealed.size() - 1);
         boolean attested = b.checkpoints().stream().anyMatch(cp ->
                 cp.checkpoint().chainHeadSequence() == head.event().sequenceNumber()
                         && cp.checkpoint().chainHeadHash().equals(head.contentHash()));
@@ -147,9 +174,29 @@ final class VerifyCommand implements Callable<Integer> {
                     "no signed checkpoint attests the bundle's head event");
         }
 
+        // 4. Key pinning: everything above only proves the bundle is self-consistent and signed
+        //    by SOME key. Authenticity requires that key to be the operator's — pin it if given.
+        boolean pinned = false;
+        if (pubkey != null) {
+            String pinnedFingerprint = Ed25519Signer.fingerprintOf(Files.readString(pubkey));
+            if (!pinnedFingerprint.equals(signerFingerprint)) {
+                out.println("✗ Chain BROKEN: bundle is signed by an UNTRUSTED key");
+                out.println("  expected (pinned): " + pinnedFingerprint);
+                out.println("  bundle signer:     " + signerFingerprint);
+                out.flush();
+                return 1;
+            }
+            pinned = true;
+        }
+
         Edict edict = EdictLoader.load(new ByteArrayInputStream(b.edictYaml().getBytes(StandardCharsets.UTF_8)));
-        out.println("✓ Checkpoint signature verified (" + b.checkpoints().get(0).signatureAlgorithm() + ")");
-        out.println("  edict:  " + edict.id() + " v" + edict.version() + " (" + edict.regulation().name() + ")");
+        out.println("✓ Signatures verified (" + b.checkpoints().get(0).signatureAlgorithm() + ")");
+        out.println("  edict:      " + edict.id() + " v" + edict.version() + " (" + edict.regulation().name() + ")");
+        out.println("  signer key: " + signerFingerprint
+                + (pinned ? " (pinned — matches)" : " (NOT pinned — compare against the operator's key out of band)"));
+        if (anchors != null) {
+            reportAnchorStatus(out, head.event().sequenceNumber(), head.contentHash());
+        }
         return Report.valid(out, sealed.size(), head.event().sequenceNumber(), head.contentHash());
     }
 }

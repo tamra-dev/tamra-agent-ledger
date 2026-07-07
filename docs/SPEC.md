@@ -143,19 +143,34 @@ The checkpoint is canonicalized with the same RFC 8785 rules (§2).
   only MVP signer; ML-DSA is a post-MVP drop-in and is **not** implemented.
 - **Signed bytes:** the UTF-8 canonical bytes of the checkpoint (§4.1). Signing is over the
   message directly (Ed25519 / PureEdDSA), not over a pre-hash.
-- **Envelope fields** (stored alongside the checkpoint, and included in bundles):
+- **Envelope fields** — the `SignedCheckpoint` record, serialized to JSON, uses these keys:
   - `signatureAlgorithm`: `Ed25519`
-  - `signature`: base64 of the 64-byte raw Ed25519 signature
-  - `publicKey`: the Ed25519 public key. Bundles carry **public keys only** (CLAUDE.md
-    invariant 7); private keys never appear in any envelope, log, or bundle.
+  - `signatureBase64`: base64 of the 64-byte raw Ed25519 signature
+  - `publicKeyPem`: the Ed25519 public key as a `PUBLIC KEY` PEM. Bundles carry **public keys
+    only** (CLAUDE.md invariant 7); private keys never appear in any envelope, log, or bundle.
 
-### 4.3 Offline / openssl verifiability (hard requirement)
+### 4.3 Offline / openssl verifiability, and what a signature proves
 
 Every signature must be verifiable air-gapped with plain `openssl` (CLAUDE.md invariant 3):
 given the canonical checkpoint bytes, the raw signature, and a PEM public key, an auditor
 runs `openssl pkeyutl -verify`. The exact recipe is in
 [`docs/verify-with-openssl.md`](verify-with-openssl.md), and `OpensslVerificationTest`
 runs it against a real Tamra signature on every build. No design choice may break this recipe.
+
+> **Offline-verifiable is not the same as authentic.** A `.tamrapatra` bundle is
+> self-contained: it carries the public key it was signed with, so verification can prove the
+> bundle is *internally consistent and signed by some key* offline. It cannot, by itself,
+> prove the signer is the real operator — an attacker who obtains a bundle can rewrite the
+> events, re-chain them, and re-sign with their own key. Authenticity therefore requires the
+> verifier to **pin the expected key**: `tamra verify --bundle --pubkey <operator.pem>` fails
+> if the bundle's signer fingerprint differs, and without `--pubkey` the CLI prints the
+> signer fingerprint and states the key is *not pinned* so the auditor can compare it against
+> the operator's known key out of band (or against an anchor, §see external anchoring).
+>
+> To bind the compliance interpretation, the exported bundle also carries a **signed
+> manifest** (`manifest.json` + `manifest.sig`): the manifest embeds the chain-head hash and
+> the SHA-256 of the embedded `edict.yaml`, and is signed by the same key, so a swapped edict
+> or altered window is detected.
 
 > Implemented in `tamra-core`: `dev.tamra.core.crypto.Signer` / `Ed25519Signer` /
 > `SignedCheckpoint` and `dev.tamra.core.model.Checkpoint`. Keys import/export as standard

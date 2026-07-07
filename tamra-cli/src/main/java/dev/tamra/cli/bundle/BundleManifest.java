@@ -7,6 +7,7 @@ package dev.tamra.cli.bundle;
  * @param bundleVersion       bundle format tag
  * @param edictId             id of the edict the report was built with
  * @param edictVersion        version of that edict
+ * @param edictSha256         SHA-256 hex of the embedded edict.yaml (binds the edict to the signed manifest)
  * @param fromTimestamp       start of the exported window (ISO-8601 UTC)
  * @param toTimestamp         end of the exported window (ISO-8601 UTC)
  * @param eventCount          number of events in {@code events.jsonl}
@@ -19,6 +20,7 @@ public record BundleManifest(
         String bundleVersion,
         String edictId,
         String edictVersion,
+        String edictSha256,
         String fromTimestamp,
         String toTimestamp,
         int eventCount,
@@ -27,5 +29,5 @@ public record BundleManifest(
         String chainHeadHash,
         String createdAt) {
 
-    public static final String VERSION = "tamra.bundle/v0.2";
+    public static final String VERSION = "tamra.bundle/v0.3";
 }
