@@ -116,15 +116,24 @@ public final class AsyncLedgerWriter implements AutoCloseable {
         }
     }
 
-    /** Stops accepting work, drains all queued events, and joins the consumer thread. */
+    /**
+     * Stops accepting new work and lets the consumer drain the queue, then joins it. The
+     * consumer is deliberately NOT interrupted: interrupting it would make {@code queue.poll}
+     * throw before returning queued events, so the loop could never drain them (a silent
+     * never-drop violation). With {@code running=false} the loop keeps draining until the
+     * queue is empty and then exits on its own.
+     */
     @Override
     public void close() {
         running = false;
-        consumer.interrupt();
         try {
-            consumer.join(TimeUnit.SECONDS.toMillis(10));
+            consumer.join(TimeUnit.SECONDS.toMillis(30));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+        }
+        if (consumer.isAlive()) {
+            System.err.println("tamra: ledger writer did not finish draining within 30s; "
+                    + queue.size() + " event(s) may be unpersisted");
         }
     }
 }

@@ -22,3 +22,9 @@ CREATE TRIGGER checkpoints_no_update
 CREATE TRIGGER checkpoints_no_delete
     BEFORE DELETE ON checkpoints
     FOR EACH ROW EXECUTE FUNCTION tamra_reject_mutation();
+
+-- A row-level DELETE trigger does not fire on TRUNCATE, so guard it explicitly (mirrors
+-- evidence_events); otherwise TRUNCATE would wipe every signed checkpoint undetected.
+CREATE TRIGGER checkpoints_no_truncate
+    BEFORE TRUNCATE ON checkpoints
+    FOR EACH STATEMENT EXECUTE FUNCTION tamra_reject_mutation();

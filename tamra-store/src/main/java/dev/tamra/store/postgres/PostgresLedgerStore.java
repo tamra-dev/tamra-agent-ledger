@@ -47,7 +47,11 @@ public final class PostgresLedgerStore implements LedgerStore {
     private static final String READ_TIME_RANGE =
             "SELECT sequence_number, schema_version, previous_hash, content_hash, event_type, "
                     + "event_timestamp, actor, session_id, trace_id, payload_hash, attributes "
-                    + "FROM evidence_events WHERE event_timestamp BETWEEN ? AND ? ORDER BY sequence_number";
+                    + "FROM evidence_events "
+                    // Compare as real timestamps, not lexicographically: ISO-8601 strings of mixed
+                    // fractional-second precision do NOT sort chronologically as text.
+                    + "WHERE event_timestamp::timestamptz BETWEEN ?::timestamptz AND ?::timestamptz "
+                    + "ORDER BY sequence_number";
     private static final String READ_HEAD =
             "SELECT head_sequence, head_hash FROM chain_heads WHERE id = 1";
 

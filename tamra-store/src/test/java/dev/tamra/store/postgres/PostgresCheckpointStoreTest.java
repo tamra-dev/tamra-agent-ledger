@@ -64,6 +64,7 @@ class PostgresCheckpointStoreTest {
         try (Connection c = dataSource.getConnection(); Statement st = c.createStatement()) {
             assertThrows(SQLException.class, () -> st.executeUpdate("UPDATE checkpoints SET signature_base64 = 'x'"));
             assertThrows(SQLException.class, () -> st.executeUpdate("DELETE FROM checkpoints"));
+            assertThrows(SQLException.class, () -> st.execute("TRUNCATE checkpoints"));
         }
     }
 

@@ -61,6 +61,27 @@ class PostgresLedgerStoreTest {
                 Sha256.hex(("payload-" + i).getBytes(UTF_8)), Map.of("i", String.valueOf(i)));
     }
 
+    private static EvidenceEvent eventAt(String timestamp) {
+        return new EvidenceEvent(
+                EvidenceEvent.SCHEMA_VERSION, 0L, EvidenceEvent.GENESIS_PREVIOUS_HASH,
+                EventType.TOOL_CALL, timestamp, "agent://demo", "sess-1", "trace-1",
+                Sha256.hex(timestamp.getBytes(UTF_8)), Map.of());
+    }
+
+    @Test
+    void readByTimeRangeComparesChronologicallyNotLexicographically() {
+        store.append(eventAt("2026-07-06T12:00:00Z"));      // 12:00:00.000
+        store.append(eventAt("2026-07-06T12:00:00.500Z"));  // 12:00:00.500
+
+        // Window [.000, .400] includes the whole-second event but not the .500 one. A
+        // lexicographic text compare would wrongly exclude the whole-second event too.
+        List<SealedEvent> inWindow = store.readByTimeRange(
+                "2026-07-06T12:00:00.000Z", "2026-07-06T12:00:00.400Z");
+
+        assertEquals(1, inWindow.size(), () -> "got " + inWindow.size() + " events");
+        assertEquals("2026-07-06T12:00:00Z", inWindow.get(0).event().timestamp());
+    }
+
     @Test
     void appendsPersistAndChainCorrectly() {
         for (int i = 0; i < 100; i++) {
