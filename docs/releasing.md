@@ -49,12 +49,16 @@ human prerequisites and the release command.
    ```sh
    mvn verify
    ```
-3. Publish the **library** modules only (the example app is intentionally excluded):
+3. Publish the three **library** modules (the example app and the CLI are intentionally
+   excluded — the CLI ships as a signed uber-jar on the GitHub Release, not to Central):
    ```sh
-   mvn -Prelease -pl tamra-core,tamra-store,tamra-spring-boot-starter,tamra-cli deploy
+   mvn -Prelease -pl tamra-core,tamra-store,tamra-spring-boot-starter deploy
    ```
-   This signs the artifacts, attaches sources + javadoc jars, and uploads a *staged* deployment
-   (autoPublish is off).
+   Each module publishes a *flattened*, self-contained pom (flatten-maven-plugin, `oss` mode):
+   the inherited url/license/scm/developers and the BOM-managed dependency versions are inlined
+   and the `<parent>` reference is dropped, so Central validates each artifact without the
+   aggregator parent pom. This signs the artifacts, attaches sources + javadoc jars, and uploads
+   a *staged* deployment (autoPublish is off).
 4. Review the staged deployment in the Central Portal, then **Publish**.
 5. Tag and bump:
    ```sh

@@ -6,7 +6,7 @@
 
     <groupId>dev.tamra</groupId>
     <artifactId>tamra-parent</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
     <packaging>pom</packaging>
 
     <name>Tamra</name>
@@ -76,10 +76,16 @@
         <maven-jar-plugin.version>3.4.1</maven-jar-plugin.version>
         <maven-shade-plugin.version>3.6.0</maven-shade-plugin.version>
         <license-maven-plugin.version>4.6</license-maven-plugin.version>
+        <flatten-maven-plugin.version>1.6.0</flatten-maven-plugin.version>
         <maven-source-plugin.version>3.3.1</maven-source-plugin.version>
         <maven-javadoc-plugin.version>3.11.2</maven-javadoc-plugin.version>
         <maven-gpg-plugin.version>3.2.7</maven-gpg-plugin.version>
-        <central-publishing-plugin.version>0.7.0</central-publishing-plugin.version>
+        <!--
+          0.8.0+ tolerates the `warnings` field Central now returns in its deployment
+          response; 0.7.0 throws UnrecognizedPropertyException while parsing it (after a
+          successful upload). Build-only plugin, so bumping is low-risk.
+        -->
+        <central-publishing-plugin.version>0.8.0</central-publishing-plugin.version>
     </properties>
 
     <dependencyManagement>
@@ -210,6 +216,37 @@
                             <phase>verify</phase>
                             <goals>
                                 <goal>check</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
+                <!--
+                  Publish a self-contained pom for each library: flattenMode=oss inlines the
+                  inherited url/license/scm/developers and resolves the BOM-managed dependency
+                  versions, and drops the <parent> reference. This is what makes each artifact
+                  pass Central validation without also publishing the aggregator parent pom.
+                  Applied only to the published library modules (core/store/starter).
+                -->
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>flatten-maven-plugin</artifactId>
+                    <version>${flatten-maven-plugin.version}</version>
+                    <configuration>
+                        <flattenMode>oss</flattenMode>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <id>flatten</id>
+                            <phase>process-resources</phase>
+                            <goals>
+                                <goal>flatten</goal>
+                            </goals>
+                        </execution>
+                        <execution>
+                            <id>flatten-clean</id>
+                            <phase>clean</phase>
+                            <goals>
+                                <goal>clean</goal>
                             </goals>
                         </execution>
                     </executions>

@@ -37,3 +37,6 @@ keystore/
 *.keystore
 id_ed25519
 id_ed25519.pub
+
+# flatten-maven-plugin output (self-contained poms for Central)
+.flattened-pom.xml
