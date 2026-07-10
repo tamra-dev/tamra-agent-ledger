@@ -52,7 +52,12 @@ services:
   # The demo Spring AI agent. It captures LLM/tool/approval events into the same ledger.
   # Needs a signing key: run `tamra keygen --keystore ./.tamra/keystore` on the host first;
   # it is mounted read-only below (keys never enter the image or git).
+  #
+  # Opt-in via a Compose profile: the verify/tamper quickstart (postgres + seeder) does NOT
+  # start this. Bring it up with `docker compose --profile agent up -d` after building the
+  # example jar (`mvn -q package -DskipTests`) and generating a key.
   agent:
+    profiles: ["agent"]
     image: eclipse-temurin:21-jre
     depends_on:
       postgres:

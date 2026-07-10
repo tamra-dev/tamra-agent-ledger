@@ -7,14 +7,39 @@
 > `tamra verify` catches it → `tamra export` produces a signed Agent Tamrapatra.
 > "No signup, no API key, no data left this machine."_
 
-> 🚧 **Pre-release.** The API and the 0.1.0 Maven Central release are being finalized
-> (Milestone 4).
-
 Tamra seals agent events (LLM calls, tool calls, human approvals) into a SHA-256 hash chain
 in **your** PostgreSQL, signs checkpoints with **your** Ed25519 keys, maps them to regulatory
 controls (EU AI Act Articles 12/14/19), and exports signed, portable evidence bundles that an
 auditor can verify offline with nothing but `openssl`. No API key, no cloud in the loop, zero
 marginal cost per event.
+
+## Add Tamra to a Spring AI agent
+
+One dependency turns an ordinary Spring Boot / Spring AI agent into an evidence-producing
+one — `LLM_CALL` and `TOOL_CALL` capture require no code changes:
+
+```xml
+<dependency>
+  <groupId>dev.tamra</groupId>
+  <artifactId>tamra-spring-boot-starter</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
+
+Point it at your Postgres and give it a signing key, and every agent action is sealed into
+the hash chain:
+
+```properties
+# application.properties
+spring.datasource.url=jdbc:postgresql://localhost:5432/tamra
+tamra.keystore.path=./.tamra/keystore     # generate the key with `tamra keygen` (see Keys, below)
+```
+
+All three libraries are on Maven Central (`dev.tamra:tamra-core`, `:tamra-store`,
+`:tamra-spring-boot-starter`, version `0.1.0`). The `tamra` CLI ships as a signed uber-jar on
+the [latest GitHub Release](https://github.com/tamra-dev/tamra-agent-ledger/releases/latest) —
+download `tamra.jar` if you only want to verify bundles and don't want to build from source.
+See [Configuration](#configuration) for the full `tamra.*` property reference.
 
 ## Quickstart — a verified chain, then catch a tamper
 
@@ -89,6 +114,25 @@ key is written owner-only and never printed; the public key and an
 [`openssl` verification recipe](docs/verify-with-openssl.md) are printed so signatures stay
 verifiable offline.
 
+## Configuration
+
+All starter settings live under the `tamra.*` prefix (Spring Boot properties/YAML). The
+defaults are production-safe — you need only point at your database and set the keystore path.
+
+| Property | Default | What it does |
+|---|---|---|
+| `tamra.capture.full-payload` | `false` | **Hash-only by default** (invariant 5): only SHA-256 payload hashes are stored. Set `true` to store raw prompts / responses / tool arguments in the ledger. |
+| `tamra.keystore.path` | `.tamra/keystore` | Directory holding the Ed25519 signing key (from `tamra keygen`). Startup **fails fast** if the key is missing; keys are never auto-generated. |
+| `tamra.checkpoint.interval` | `1h` | How often a chain-head checkpoint is signed and stored. |
+| `tamra.async.queue-size` | `10000` | Bounded queue for the async writer. When full, producers **block** (backpressure) — events are never dropped. |
+| `tamra.async.max-retry` | `60s` | How long the writer retries a failing store before spilling a batch to the dead-letter file. |
+| `tamra.async.dead-letter-path` | `.tamra/dead-letter.jsonl` | Where un-persistable events are spilled (one canonical event per line) rather than lost. |
+
+> **Privacy note.** With `tamra.capture.full-payload=true`, raw prompts and responses live in
+> the event payload — and on a store outage they can be written to the dead-letter file and to
+> stderr. Keep the default (`false`) unless you have a specific reason and have secured those
+> sinks.
+
 ## Modules
 
 | Module | What it is |
@@ -117,7 +161,7 @@ Run the agent with the compose stack (it captures into the same ledger):
 ```sh
 mvn -q package -DskipTests
 java -jar tamra-cli/target/tamra.jar keygen --keystore ./.tamra/keystore   # once; the agent needs a key
-docker compose up -d                                                       # postgres, seeder, agent (:8080)
+docker compose --profile agent up -d                                       # postgres, seeder, agent (:8080)
 
 curl -X POST "http://localhost:8080/chat?message=what-time-is-it"          # -> LLM_CALL + TOOL_CALL events
 curl -X POST "http://localhost:8080/approve?subject=refund-42&decision=APPROVED"  # -> HUMAN_APPROVAL
