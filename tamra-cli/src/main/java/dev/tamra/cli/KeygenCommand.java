@@ -86,11 +86,17 @@ final class KeygenCommand implements Callable<Integer> {
     }
 
     private static void writePrivateKey(Path path, String pem) throws IOException {
-        Files.writeString(path, pem);
+        // Create the file owner-only (rw-------) at creation time, so the private key is never
+        // even briefly group/world-readable — no write-then-chmod TOCTOU window. Recreate the
+        // file fresh (relevant under --force) so the restrictive mode is applied from birth.
+        Files.deleteIfExists(path);
         try {
-            Files.setPosixFilePermissions(path, PosixFilePermissions.fromString("rw-------"));
+            Files.createFile(path, PosixFilePermissions.asFileAttribute(
+                    PosixFilePermissions.fromString("rw-------")));
         } catch (UnsupportedOperationException nonPosixFilesystem) {
             // Best effort: on non-POSIX filesystems the key stays at default permissions.
+            Files.createFile(path);
         }
+        Files.writeString(path, pem);
     }
 }

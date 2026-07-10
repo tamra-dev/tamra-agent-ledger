@@ -29,7 +29,7 @@ import picocli.CommandLine.Spec;
 @Command(
         name = "tamra",
         mixinStandardHelpOptions = true,
-        version = "tamra 0.1.0",
+        versionProvider = VersionProvider.class,
         description = "Tamra — the tamper-evident evidence ledger for AI agents.",
         subcommands = {VerifyCommand.class, KeygenCommand.class, ExportCommand.class,
                 AnchorCommand.class, SeedCommand.class})

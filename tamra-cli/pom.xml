@@ -64,6 +64,13 @@
 
     <build>
         <finalName>tamra</finalName>
+        <!-- Filter tamra-version.properties so the CLI reports the build version. -->
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+            </resource>
+        </resources>
         <plugins>
             <!-- Build a single runnable JAR: `java -jar tamra.jar verify ...` -->
             <plugin>

@@ -19,12 +19,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import dev.tamra.core.crypto.Ed25519Signer;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermissions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -78,5 +81,16 @@ class KeygenCommandTest {
 
         assertEquals(0, forced.code());
         assertNotEquals(before, Files.readString(keystore.resolve("ed25519-private.pem")), "key must be replaced");
+    }
+
+    @Test
+    void privateKeyIsOwnerOnly(@TempDir Path keystore) throws Exception {
+        Path priv = keystore.resolve("ed25519-private.pem");
+        assertEquals(0, run("keygen", "--keystore", keystore.toString()).code());
+
+        assumeTrue(Files.getFileStore(priv).supportsFileAttributeView(PosixFileAttributeView.class),
+                "filesystem does not support POSIX permissions");
+        assertEquals(PosixFilePermissions.fromString("rw-------"), Files.getPosixFilePermissions(priv),
+                "private key must be readable/writable by the owner only");
     }
 }

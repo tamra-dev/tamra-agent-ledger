@@ -58,28 +58,47 @@ class VerifyBundleTest {
         return new Run(code, out.toString(), err.toString());
     }
 
-    private static Path writeBundleSignedBy(Path dir, Ed25519Signer signer, String name) throws Exception {
+    private static final String TS = "2026-07-06T12:00:00Z";
+
+    private static List<SealedEvent> buildTwentyEvents() {
         HashChain chain = new HashChain();
         List<SealedEvent> events = new ArrayList<>();
         for (int i = 0; i < 20; i++) {
             EventType type = (i % 4 == 0) ? EventType.HUMAN_APPROVAL : EventType.TOOL_CALL;
             events.add(chain.append(new EvidenceEvent(
                     EvidenceEvent.SCHEMA_VERSION, 0L, EvidenceEvent.GENESIS_PREVIOUS_HASH,
-                    type, "2026-07-06T12:00:00Z", "agent://demo", "sess-1", "trace-1",
+                    type, TS, "agent://demo", "sess-1", "trace-1",
                     Sha256.hex(("payload-" + i).getBytes(UTF_8)), Map.of("i", String.valueOf(i)))));
         }
+        return events;
+    }
+
+    private static String edictYaml() throws Exception {
+        return new String(
+                VerifyBundleTest.class.getResourceAsStream("/edicts/eu-ai-act.edict.yaml").readAllBytes(), UTF_8);
+    }
+
+    /**
+     * Writes a bundle whose manifest is signed by {@code manifestSigner} (and whose
+     * {@code public-key.pem} is that key), with the given events and checkpoints — letting a
+     * test control the manifest key, the checkpoint key, and which event a checkpoint attests
+     * independently.
+     */
+    private static Path writeBundle(Path dir, String name, Ed25519Signer manifestSigner,
+            List<SealedEvent> events, List<SignedCheckpoint> checkpoints) throws Exception {
+        Path bundle = dir.resolve(name);
+        BundleWriter.write(bundle, new BundleContents(events, checkpoints, manifestSigner.publicKeyPem(),
+                EdictLoader.builtIn("eu-ai-act"), edictYaml(),
+                "2026-04-01T00:00:00Z", "2026-06-30T23:59:59.999Z", TS), manifestSigner);
+        return bundle;
+    }
+
+    private static Path writeBundleSignedBy(Path dir, Ed25519Signer signer, String name) throws Exception {
+        List<SealedEvent> events = buildTwentyEvents();
         SealedEvent head = events.get(events.size() - 1);
         SignedCheckpoint signed = SignedCheckpoint.sign(
-                Checkpoint.of(head.event().sequenceNumber(), head.contentHash(), Instant.parse("2026-07-06T12:00:00Z")),
-                signer);
-        String edictYaml = new String(
-                VerifyBundleTest.class.getResourceAsStream("/edicts/eu-ai-act.edict.yaml").readAllBytes(), UTF_8);
-        Edict edict = EdictLoader.builtIn("eu-ai-act");
-
-        Path bundle = dir.resolve(name);
-        BundleWriter.write(bundle, new BundleContents(events, List.of(signed), signer.publicKeyPem(),
-                edict, edictYaml, "2026-04-01T00:00:00Z", "2026-06-30T23:59:59.999Z", "2026-07-06T12:00:00Z"), signer);
-        return bundle;
+                Checkpoint.of(head.event().sequenceNumber(), head.contentHash(), Instant.parse(TS)), signer);
+        return writeBundle(dir, name, signer, events, List.of(signed));
     }
 
     @Test
@@ -134,6 +153,59 @@ class VerifyBundleTest {
         Run run = run("verify", "--bundle", bundle.toString());
         assertEquals(1, run.code());
         assertTrue((run.out() + run.err()).contains("edict.yaml does not match"), run.out());
+    }
+
+    @Test
+    void detectsASwappedPublicKey(@TempDir Path dir) throws Exception {
+        Path bundle = writeBundleSignedBy(dir, Ed25519Signer.generate(), "q2.tamrapatra");
+        // Swap in a different public key but keep the original manifest signature: the signature
+        // no longer verifies under the presented key.
+        String otherKey = Ed25519Signer.generate().publicKeyPem();
+        tamperEntry(bundle, "public-key.pem", s -> otherKey);
+        Run run = run("verify", "--bundle", bundle.toString());
+        assertEquals(1, run.code());
+        assertTrue((run.out() + run.err()).contains("manifest signature is INVALID"), run.out());
+    }
+
+    @Test
+    void detectsATamperedManifest(@TempDir Path dir) throws Exception {
+        Path bundle = writeBundleSignedBy(dir, Ed25519Signer.generate(), "q2.tamrapatra");
+        // Alter the signed window inside the manifest; the bytes no longer match the signature.
+        tamperEntry(bundle, "manifest.json", s -> s.replace("2026-04-01T00:00:00Z", "2025-01-01T00:00:00Z"));
+        Run run = run("verify", "--bundle", bundle.toString());
+        assertEquals(1, run.code());
+        assertTrue((run.out() + run.err()).contains("manifest signature is INVALID"), run.out());
+    }
+
+    @Test
+    void detectsACheckpointSignedByADifferentKeyThanTheManifest(@TempDir Path dir) throws Exception {
+        Ed25519Signer manifestSigner = Ed25519Signer.generate();
+        Ed25519Signer strayKey = Ed25519Signer.generate();
+        List<SealedEvent> events = buildTwentyEvents();
+        SealedEvent head = events.get(events.size() - 1);
+        // The checkpoint correctly attests the head, but is signed by a key other than the manifest's.
+        SignedCheckpoint stray = SignedCheckpoint.sign(
+                Checkpoint.of(head.event().sequenceNumber(), head.contentHash(), Instant.parse(TS)), strayKey);
+        Path bundle = writeBundle(dir, "mismatch.tamrapatra", manifestSigner, events, List.of(stray));
+
+        Run run = run("verify", "--bundle", bundle.toString());
+        assertEquals(1, run.code());
+        assertTrue((run.out() + run.err()).contains("different key than the manifest"), run.out());
+    }
+
+    @Test
+    void detectsAHeadNotAttestedByAnyCheckpoint(@TempDir Path dir) throws Exception {
+        Ed25519Signer signer = Ed25519Signer.generate();
+        List<SealedEvent> events = buildTwentyEvents();
+        SealedEvent notHead = events.get(10);
+        // A checkpoint signed by the right key, but attesting a mid-chain event instead of the head.
+        SignedCheckpoint wrong = SignedCheckpoint.sign(
+                Checkpoint.of(notHead.event().sequenceNumber(), notHead.contentHash(), Instant.parse(TS)), signer);
+        Path bundle = writeBundle(dir, "unattested.tamrapatra", signer, events, List.of(wrong));
+
+        Run run = run("verify", "--bundle", bundle.toString());
+        assertEquals(1, run.code());
+        assertTrue((run.out() + run.err()).contains("no signed checkpoint attests the bundle's head"), run.out());
     }
 
     private static void tamperEntry(Path bundle, String name, UnaryOperator<String> transform) throws Exception {
