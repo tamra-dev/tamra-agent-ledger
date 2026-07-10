@@ -16,8 +16,8 @@
 package dev.tamra.cli.bundle;
 
 /**
- * The manifest of an Agent Tamrapatra bundle (SPEC.md; format v0.2). Describes what the
- * bundle contains and the chain segment it attests.
+ * The manifest of an Agent Tamrapatra bundle (SPEC.md; format {@link #VERSION}). Describes what
+ * the bundle contains and the chain segment it attests.
  *
  * @param bundleVersion       bundle format tag
  * @param edictId             id of the edict the report was built with

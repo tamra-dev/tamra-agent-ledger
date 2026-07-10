@@ -31,7 +31,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Writes an Agent Tamrapatra bundle (a {@code .tamrapatra} zip, format v0.2): the manifest,
+ * Writes an Agent Tamrapatra bundle (a {@code .tamrapatra} zip, {@link BundleManifest#VERSION}): the manifest,
  * the events (canonical JSON, one per line), the signed checkpoints, the signing public key,
  * the edict used, native receipts, and a minimal human-readable {@code REPORT.html}. The whole
  * bundle is verifiable offline by {@code tamra verify --bundle}.
