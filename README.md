@@ -2,7 +2,7 @@
 
 **The fully open, self-hosted evidence ledger for AI agents — your database, your keys, no API key.**
 
-<!-- Demo GIF placeholder — replace with docs/demo.gif before launch. -->
+![Tamra demo: tamper a sealed event by hand as a Postgres superuser, and `tamra verify` catches it at the exact sequence](docs/demo.gif)
 > _Demo: add one dependency → run your agent → tamper with the database by hand →
 > `tamra verify` catches it → `tamra export` produces a signed Agent Tamrapatra.
 > "No signup, no API key, no data left this machine."_
@@ -57,6 +57,10 @@ java -jar tamra-cli/target/tamra.jar verify \
   --url jdbc:postgresql://localhost:5432/tamra --user tamra --password tamra
 # ✓ Chain VALID  (500 events)
 ```
+
+> **Already running Postgres on `5432`?** A local Postgres will shadow the container. Start the
+> stack on a free port and point `verify` at it: `TAMRA_HOST_PORT=55432 docker compose up -d`,
+> then use `--url jdbc:postgresql://localhost:55432/tamra`.
 
 Now tamper with the database by hand and watch verification catch it:
 
