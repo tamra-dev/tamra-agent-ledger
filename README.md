@@ -39,7 +39,9 @@ All three libraries are on Maven Central (`dev.tamra:tamra-core`, `:tamra-store`
 `:tamra-spring-boot-starter`, version `0.1.0`). The `tamra` CLI ships as a signed uber-jar on
 the [latest GitHub Release](https://github.com/tamra-dev/tamra-agent-ledger/releases/latest) —
 download `tamra.jar` if you only want to verify bundles and don't want to build from source.
-See [Configuration](#configuration) for the full `tamra.*` property reference.
+
+For the full picture — real-agent integration, key provisioning, and the ops/audit workflow —
+see [**docs/usage.md**](docs/usage.md); [Configuration](#configuration) has the `tamra.*` reference.
 
 ## Quickstart — a verified chain, then catch a tamper
 
@@ -204,6 +206,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 
 ## Docs
 
+- [`docs/usage.md`](docs/usage.md) — how teams integrate and operate Tamra day to day
 - [`docs/SPEC.md`](docs/SPEC.md) — the frozen evidence format
 - [`docs/comparison.md`](docs/comparison.md) — Tamra vs hosted evidence SaaS vs observability
 - [`docs/edicts.md`](docs/edicts.md) — mapping events to regulations
