@@ -51,7 +51,7 @@ import picocli.CommandLine.Spec;
  * manifest, native receipts, and a REPORT.html). The result verifies fully offline with
  * {@code tamra verify --bundle}.
  */
-@Command(name = "export",
+@Command(name = "export", mixinStandardHelpOptions = true,
         description = "Export a signed Agent Tamrapatra bundle for a date range.")
 final class ExportCommand implements Callable<Integer> {
 

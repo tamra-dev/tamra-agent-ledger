@@ -31,11 +31,17 @@ unzip q2.tamrapatra manifest.json manifest.sig public-key.pem
 `manifest.sig` is base64; decode it to raw signature bytes, then verify:
 
 ```sh
-openssl base64 -d -in manifest.sig -out manifest.sig.raw
+openssl base64 -d -A -in manifest.sig -out manifest.sig.raw    # -A is required (see note below)
 
 openssl pkeyutl -verify -pubin -inkey public-key.pem \
   -rawin -in manifest.json -sigfile manifest.sig.raw
 ```
+
+> **The `-A` flag is not optional.** `manifest.sig` is a single line of base64. Without `-A`,
+> `openssl base64 -d` silently writes a **0-byte** file, and the verify then fails with
+> `Signature Verification Failure` — which looks like tampering but is really just an empty
+> signature. If you prefer, `base64 --decode manifest.sig > manifest.sig.raw` works without any
+> flag.
 
 Expected output on a genuine bundle:
 

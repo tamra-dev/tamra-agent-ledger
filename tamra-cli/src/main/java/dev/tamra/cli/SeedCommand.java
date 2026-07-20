@@ -39,7 +39,7 @@ import picocli.CommandLine.Spec;
  * yields a first verifiable chain. Not part of the product surface; real events are captured
  * by the Spring Boot starter.
  */
-@Command(name = "seed", hidden = true,
+@Command(name = "seed", hidden = true, mixinStandardHelpOptions = true,
         description = "Demo helper: migrate the schema and append N sample events.")
 final class SeedCommand implements Callable<Integer> {
 

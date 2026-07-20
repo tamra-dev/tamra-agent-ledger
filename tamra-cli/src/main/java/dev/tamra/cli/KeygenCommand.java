@@ -34,7 +34,7 @@ import picocli.CommandLine.Spec;
  * existing key without {@code --force}. Private keys are written locally, restricted to the
  * owner, and never printed.
  */
-@Command(name = "keygen",
+@Command(name = "keygen", mixinStandardHelpOptions = true,
         description = "Generate an Ed25519 signing keypair into the keystore directory.")
 final class KeygenCommand implements Callable<Integer> {
 
@@ -78,9 +78,10 @@ final class KeygenCommand implements Callable<Integer> {
         out.println();
         out.println(signer.publicKeyPem().stripTrailing());
         out.println();
-        out.println("Verify a checkpoint signature offline with:");
+        out.println("Verify a raw signature made by this key offline with:");
         out.println("  openssl pkeyutl -verify -pubin -inkey " + publicKey
-                + " -rawin -in <checkpoint.canonical.json> -sigfile <checkpoint.sig>");
+                + " -rawin -in <message> -sigfile <signature>");
+        out.println("To verify an exported .tamrapatra bundle, see docs/verify-with-openssl.md");
         out.flush();
         return 0;
     }

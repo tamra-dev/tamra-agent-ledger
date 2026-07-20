@@ -41,7 +41,7 @@ import picocli.CommandLine.Spec;
  * closes the "a root user recomputed the entire chain" hole. Anchoring is the only component
  * allowed to reach the network, and only when explicitly invoked (CLAUDE.md invariant 4).
  */
-@Command(name = "anchor",
+@Command(name = "anchor", mixinStandardHelpOptions = true,
         description = "Publish the chain head to a git repo and/or an RFC 3161 timestamp authority.")
 final class AnchorCommand implements Callable<Integer> {
 

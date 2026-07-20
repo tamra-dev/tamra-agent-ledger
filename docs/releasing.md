@@ -15,7 +15,10 @@ human prerequisites and the release command.
 4. **Create a GPG key** and publish it to a keyserver:
    ```sh
    gpg --gen-key
-   gpg --keyserver keyserver.ubuntu.com --send-keys <YOUR_KEY_ID>
+   # Use hkps:// (HTTPS/443) — plain keyserver hostnames use HKP port 11371, which is
+   # firewalled in many networks. Publish to both so consumers can fetch your public key:
+   gpg --keyserver hkps://keys.openpgp.org      --send-keys <YOUR_KEY_ID>
+   gpg --keyserver hkps://keyserver.ubuntu.com  --send-keys <YOUR_KEY_ID>
    ```
 5. **Configure `~/.m2/settings.xml`** with the token and the GPG passphrase:
    ```xml

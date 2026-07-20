@@ -54,7 +54,7 @@ import picocli.CommandLine.Spec;
  * <p>Exit codes: {@code 0} valid, {@code 1} broken/invalid, {@code 2} usage error,
  * {@code 3} operational failure.
  */
-@Command(name = "verify",
+@Command(name = "verify", mixinStandardHelpOptions = true,
         description = "Verify a ledger hash chain against the database, or an exported bundle offline.")
 final class VerifyCommand implements Callable<Integer> {
 
