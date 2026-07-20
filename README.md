@@ -13,6 +13,23 @@ controls (EU AI Act Articles 12/14/19), and exports signed, portable evidence bu
 auditor can verify offline with nothing but `openssl`. No API key, no cloud in the loop, zero
 marginal cost per event.
 
+## Why Tamra? (30 seconds)
+
+Your agent's logs live in the same database your app writes to, under your team's credentials —
+mutable by definition. The moment someone **challenges** what your agent did, ordinary logs prove
+almost nothing. Tamra makes the record **tamper-evident and independently verifiable**, so it
+holds up exactly when it matters:
+
+- **A customer disputes an action** → export a signed evidence bundle their counsel verifies
+  offline, without trusting you.
+- **A regulator asks for your AI Act records** → the bundle maps each event to EU AI Act
+  Articles 12/14/19 and proves the log wasn't edited after the fact.
+- **After an incident — "was the audit log altered?"** → `tamra verify` answers in one command,
+  and names the exact record if it was.
+
+Observability tells *you* whether your agent works; Tamra proves to *someone who doesn't trust
+you* what it did. See [worked scenarios and integration recipes](docs/examples.md).
+
 ## Add Tamra to a Spring AI agent
 
 One dependency turns an ordinary Spring Boot / Spring AI agent into an evidence-producing
