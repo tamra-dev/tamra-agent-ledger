@@ -69,6 +69,45 @@ human prerequisites and the release command.
    mvn versions:set -DnewVersion=0.2.0-SNAPSHOT -DgenerateBackupPoms=false
    ```
 
+## Patch releases (CLI-only, no Maven Central)
+
+When a patch changes **only the CLI** (`tamra-cli`) and the libraries have no runtime change,
+you do **not** touch Maven Central. The CLI is a shaded uber-jar that bundles `tamra-core` +
+`tamra-store` inside it and ships on the GitHub Release, so it's fully self-contained — the
+libraries stay at their published version on Central. Example: cutting `0.1.1` on top of `0.1.0`.
+
+1. Push `main` first, then set the patch version, commit, and tag:
+   ```sh
+   git push origin main
+   mvn versions:set -DnewVersion=0.1.1 -DgenerateBackupPoms=false
+   git commit -aqm "chore(release): 0.1.1 — CLI fixes (libraries unchanged)"
+   git tag -a v0.1.1 -m "Tamra 0.1.1 — CLI-only; libraries remain 0.1.0 on Central"
+   ```
+2. Build the self-contained CLI and sign it (no `-Prelease`, no `deploy`):
+   ```sh
+   mvn -q -pl tamra-core,tamra-store,tamra-cli -am package -DskipTests
+   export GPG_TTY=$(tty)
+   gpg --armor --detach-sign tamra-cli/target/tamra.jar     # -> tamra.jar.asc
+   java -jar tamra-cli/target/tamra.jar --version           # sanity: reports the new version
+   ```
+3. Publish the GitHub Release (becomes "latest", so `releases/latest/download/tamra.jar` serves it):
+   ```sh
+   git push origin main v0.1.1
+   gh release create v0.1.1 \
+     tamra-cli/target/tamra.jar tamra-cli/target/tamra.jar.asc \
+     --title "Tamra 0.1.1 (CLI)" \
+     --notes "CLI-only patch. **Libraries are unchanged and remain dev.tamra:*:0.1.0 on Maven Central.**"
+   ```
+4. Resume development:
+   ```sh
+   mvn versions:set -DnewVersion=0.2.0-SNAPSHOT -DgenerateBackupPoms=false
+   git commit -aqm "chore: resume 0.2.0-SNAPSHOT development" && git push origin main
+   ```
+
+Always state in the release notes that the libraries are unchanged, so consumers don't expect a
+Central bump. If a patch *does* change a library's runtime, use the full "Cutting a release" flow
+above instead (all modules to the new version, libraries published to Central).
+
 ## Notes
 
 - License headers are enforced on every build (`license-maven-plugin` `check` binds to `verify`);
