@@ -207,6 +207,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 ## Docs
 
 - [`docs/usage.md`](docs/usage.md) — how teams integrate and operate Tamra day to day
+- [`docs/examples.md`](docs/examples.md) — integration recipes and what the evidence buys you
 - [`docs/SPEC.md`](docs/SPEC.md) — the frozen evidence format
 - [`docs/comparison.md`](docs/comparison.md) — Tamra vs hosted evidence SaaS vs observability
 - [`docs/edicts.md`](docs/edicts.md) — mapping events to regulations

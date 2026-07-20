@@ -5,8 +5,11 @@ a Tamra API — you add one dependency and a signing key, and your agent's actio
 sealed into a tamper-evident ledger in your own database. The only Tamra symbol most apps ever
 call is `HumanApprovalRecorder`.
 
-This page is the day-to-day integration and operations guide. For the frozen evidence format see
-[SPEC.md](SPEC.md); for the quickstart demo see the [README](../README.md).
+This page is the day-to-day integration and operations guide. For copy-pasteable **integration
+recipes** (tool-using agent + human approval, capturing your own event types, using Tamra without
+Spring AI) and **worked scenarios** (a dispute, an audit, an incident), see
+[examples.md](examples.md). For the frozen evidence format see [SPEC.md](SPEC.md); for the
+quickstart demo see the [README](../README.md).
 
 ---
 
