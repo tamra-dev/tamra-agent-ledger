@@ -34,6 +34,34 @@ updated as we investigate.
   history — the hash chain and external anchoring are designed to make this *detectable*, and
   reports that strengthen that detection are welcome.
 
+## Verifying a release
+
+The `tamra` CLI jar on each GitHub Release, and the artifacts published to Maven Central, are
+GPG-signed. A signature only proves a file was signed by *some* key — comparing the fingerprint
+below is what proves it's **ours** (the same out-of-band pinning `tamra verify --bundle --pubkey`
+relies on). Treat this fingerprint, published here, as the authoritative reference.
+
+**Maintainer release-signing key** (GPG):
+
+```
+Siva Jonnalagadda <satyasivaprasad.j@gmail.com>
+rsa4096  15ED C808 E67E D3F0 3741  12D0 2031 7677 B4AD 7D12
+```
+
+Fetch the key over HTTPS (use `hkps://`; plain keyserver hostnames use HKP port 11371, which is
+firewalled on many networks) and verify a downloaded CLI jar:
+
+```sh
+gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys 20317677B4AD7D12 \
+  || curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x20317677B4AD7D12" | gpg --import
+gpg --verify tamra.jar.asc tamra.jar
+```
+
+Confirm the fingerprint `gpg` reports matches the one above. On a fresh keyring `gpg` will note
+the key is not certified by you (`[unknown]` trust) — that is expected; the **fingerprint match**
+is the trust anchor, not personal certification. To verify an exported evidence bundle offline,
+see [docs/verify-with-openssl.md](docs/verify-with-openssl.md).
+
 ## Supported versions
 
 Tamra is pre-1.0; security fixes target the latest release and `main`.
