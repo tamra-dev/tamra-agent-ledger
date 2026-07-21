@@ -57,8 +57,10 @@ All three libraries are on Maven Central (`dev.tamra:tamra-core`, `:tamra-store`
 the [latest GitHub Release](https://github.com/tamra-dev/tamra-agent-ledger/releases/latest) —
 download `tamra.jar` if you only want to verify bundles and don't want to build from source.
 
-For the full picture — real-agent integration, key provisioning, and the ops/audit workflow —
-see [**docs/usage.md**](docs/usage.md); [Configuration](#configuration) has the `tamra.*` reference.
+**New to Tamra?** Follow the [**zero-to-working tutorial**](docs/getting-started.md) — an empty
+folder to a running evidence-producing agent in ~15 minutes. For the full picture — real-agent
+integration, key provisioning, and the ops/audit workflow — see [docs/usage.md](docs/usage.md);
+[Configuration](#configuration) has the `tamra.*` reference.
 
 ## Quickstart — a verified chain, then catch a tamper
 
@@ -223,6 +225,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 
 ## Docs
 
+- [`docs/getting-started.md`](docs/getting-started.md) — **start here**: zero to a running evidence-producing agent
 - [`docs/usage.md`](docs/usage.md) — how teams integrate and operate Tamra day to day
 - [`docs/examples.md`](docs/examples.md) — integration recipes and what the evidence buys you
 - [`docs/SPEC.md`](docs/SPEC.md) — the frozen evidence format
