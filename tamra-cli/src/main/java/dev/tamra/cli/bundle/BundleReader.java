@@ -19,6 +19,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.tamra.core.crypto.SignedCheckpoint;
 import dev.tamra.core.model.EvidenceEvent;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -37,15 +38,37 @@ public final class BundleReader {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final TypeReference<List<SignedCheckpoint>> CHECKPOINT_LIST = new TypeReference<>() {};
 
+    // A bundle is often verified from an UNTRUSTED counterparty, so bound how much a malicious
+    // .tamrapatra (a zip bomb or an oversized entry) can inflate in memory. Generous for real
+    // bundles; a hard stop for hostile ones.
+    private static final int MAX_ENTRIES = 64;
+    private static final long MAX_ENTRY_BYTES = 256L * 1024 * 1024;   // 256 MiB per entry
+    private static final long MAX_TOTAL_BYTES = 512L * 1024 * 1024;   // 512 MiB inflated total
+
     private BundleReader() {}
 
     public static Bundle read(Path bundle) throws IOException {
+        return read(bundle, MAX_ENTRY_BYTES, MAX_TOTAL_BYTES, MAX_ENTRIES);
+    }
+
+    /** Package-private overload with explicit limits, so the caps are unit-testable. */
+    static Bundle read(Path bundle, long maxEntryBytes, long maxTotalBytes, int maxEntries) throws IOException {
         Map<String, byte[]> entries = new HashMap<>();
+        long total = 0;
         try (InputStream fileIn = Files.newInputStream(bundle);
              ZipInputStream zip = new ZipInputStream(fileIn)) {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
-                entries.put(entry.getName(), zip.readAllBytes());
+                if (entries.size() >= maxEntries) {
+                    throw new IOException("bundle has too many entries (limit " + maxEntries + ")");
+                }
+                byte[] content = readCapped(zip, maxEntryBytes, entry.getName());
+                total += content.length;
+                if (total > maxTotalBytes) {
+                    throw new IOException("bundle exceeds the maximum uncompressed size ("
+                            + maxTotalBytes + " bytes)");
+                }
+                entries.put(entry.getName(), content);
             }
         }
 
@@ -66,6 +89,23 @@ public final class BundleReader {
         }
 
         return new Bundle(manifest, rawManifest, manifestSignatureB64, events, checkpoints, publicKeyPem, edictYaml);
+    }
+
+    /** Reads a single zip entry, refusing to buffer more than {@code limit} bytes (zip-bomb guard). */
+    private static byte[] readCapped(InputStream in, long limit, String name) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        long read = 0;
+        int n;
+        while ((n = in.read(buf)) != -1) {
+            read += n;
+            if (read > limit) {
+                throw new IOException("bundle entry '" + name + "' exceeds the maximum size ("
+                        + limit + " bytes)");
+            }
+            out.write(buf, 0, n);
+        }
+        return out.toByteArray();
     }
 
     private static byte[] require(Map<String, byte[]> entries, String name) throws IOException {

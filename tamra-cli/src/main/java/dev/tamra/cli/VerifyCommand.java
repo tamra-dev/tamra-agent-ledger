@@ -188,6 +188,15 @@ final class VerifyCommand implements Callable<Integer> {
                 || !head.contentHash().equals(b.manifest().chainHeadHash())) {
             return Report.broken(out, head.event().sequenceNumber(), "events do not match the signed manifest head");
         }
+        // The manifest also signs the window's start and size — check them, so events cannot be
+        // dropped from the FRONT of a bundle (the head still matches, the remaining chain is still
+        // contiguous) and pass as VALID.
+        if (sealed.size() != b.manifest().eventCount()
+                || sealed.get(0).event().sequenceNumber() != b.manifest().firstSequence()) {
+            return Report.broken(out, head.event().sequenceNumber(),
+                    "events do not match the signed manifest window (expected " + b.manifest().eventCount()
+                            + " events from sequence " + b.manifest().firstSequence() + ")");
+        }
 
         // 3. Every checkpoint verifies, is signed by the SAME key, and one attests the head.
         for (SignedCheckpoint checkpoint : b.checkpoints()) {

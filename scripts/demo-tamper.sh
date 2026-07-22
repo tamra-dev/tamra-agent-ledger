@@ -18,6 +18,10 @@
 set -euo pipefail
 
 SEQ="${1:-250}"
+if ! [[ "$SEQ" =~ ^[0-9]+$ ]]; then
+  echo "usage: $0 [SEQUENCE]   (SEQUENCE must be a non-negative integer)" >&2
+  exit 2
+fi
 DB_URL="${TAMRA_DB_URL:-jdbc:postgresql://localhost:5432/tamra}"
 DB_USER="${TAMRA_DB_USER:-tamra}"
 DB_PASSWORD="${TAMRA_DB_PASSWORD:-tamra}"

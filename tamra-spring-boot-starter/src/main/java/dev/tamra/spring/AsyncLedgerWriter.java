@@ -86,6 +86,13 @@ public final class AsyncLedgerWriter implements AutoCloseable {
     public void flush() {
         long target = submitted.get();
         while (settled.get() < target) {
+            if (!consumer.isAlive()) {
+                // The writer thread is gone (should never happen — the consume loop has a
+                // catch-all); bail instead of busy-waiting forever.
+                System.err.println("tamra: ledger writer thread is not alive; flush cannot complete ("
+                        + (target - settled.get()) + " event(s) unsettled)");
+                return;
+            }
             sleepBriefly();
         }
     }
@@ -98,25 +105,35 @@ public final class AsyncLedgerWriter implements AutoCloseable {
     private void consume() {
         List<EvidenceEvent> batch = new ArrayList<>(DRAIN_BATCH);
         while (running || !queue.isEmpty()) {
+            EvidenceEvent first;
             try {
-                EvidenceEvent first = queue.poll(100, TimeUnit.MILLISECONDS);
-                if (first == null) {
-                    continue;
-                }
-                batch.clear();
-                batch.add(first);
-                queue.drainTo(batch, DRAIN_BATCH - 1);
-                try {
-                    appendWithRetry(batch);
-                } catch (RuntimeException giveUp) {
-                    // The store is persistently failing (outage or a poison event). Preserve the
-                    // events durably instead of retrying forever and wedging the pipeline.
-                    deadLetter(batch, giveUp);
-                }
-                settled.addAndGet(batch.size());
+                first = queue.poll(100, TimeUnit.MILLISECONDS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                // keep draining what is already queued, then the loop exits
+                continue; // re-check the loop condition; on shutdown (running=false) we drain then exit
+            }
+            if (first == null) {
+                continue;
+            }
+            batch.clear();
+            batch.add(first);
+            queue.drainTo(batch, DRAIN_BATCH - 1);
+            int count = batch.size(); // these events have left the queue; always account for them
+            try {
+                appendWithRetry(batch);
+            } catch (RuntimeException giveUp) {
+                // The store is persistently failing (outage or a poison event). Preserve the
+                // events durably instead of retrying forever and wedging the pipeline.
+                deadLetter(batch, giveUp);
+            } catch (Throwable unexpected) {
+                // The single consumer thread must NEVER die — that would wedge flush() and block
+                // every producer on a full queue. Spill to stderr and keep the thread alive.
+                System.err.println("tamra: unexpected error in ledger writer, spilling batch to stderr: " + unexpected);
+                for (EvidenceEvent event : batch) {
+                    System.err.println("tamra dead-letter: " + event.canonicalJson());
+                }
+            } finally {
+                settled.addAndGet(count);
             }
         }
     }

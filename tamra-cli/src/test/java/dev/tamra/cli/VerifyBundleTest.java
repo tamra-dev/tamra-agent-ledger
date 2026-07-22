@@ -208,6 +208,17 @@ class VerifyBundleTest {
         assertTrue((run.out() + run.err()).contains("no signed checkpoint attests the bundle's head"), run.out());
     }
 
+    @Test
+    void detectsFrontTruncationAgainstTheSignedWindow(@TempDir Path dir) throws Exception {
+        Path bundle = writeBundleSignedBy(dir, Ed25519Signer.generate(), "q2.tamrapatra");
+        // Drop the FIRST event line. The remaining events are still a contiguous chain and the
+        // head still matches the manifest — but the manifest's firstSequence/eventCount don't.
+        tamperEntry(bundle, "events.jsonl", s -> s.substring(s.indexOf('\n') + 1));
+        Run run = run("verify", "--bundle", bundle.toString());
+        assertEquals(1, run.code());
+        assertTrue((run.out() + run.err()).contains("manifest window"), run.out());
+    }
+
     private static void tamperEntry(Path bundle, String name, UnaryOperator<String> transform) throws Exception {
         Map<String, byte[]> entries = new LinkedHashMap<>();
         try (ZipInputStream zin = new ZipInputStream(Files.newInputStream(bundle))) {
