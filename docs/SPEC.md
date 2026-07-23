@@ -1,6 +1,6 @@
 # Tamra Evidence Format — SPEC v0.1
 
-**Status:** v0.1 (Milestone 0). This document is the frozen specification of Tamra's
+**Status:** v0.1. This document is the frozen specification of Tamra's
 on-the-wire evidence format: the canonical event model, its RFC 8785 serialization, the
 hash-chain construction, and the signature envelope.
 
@@ -114,7 +114,7 @@ break point.
 
 > Implemented in `tamra-core` (`dev.tamra.core.chain.HashChain` / `SealedEvent` /
 > `VerificationResult`). The append-only Postgres store that persists these lands in
-> Milestone 1. The canonical "build 1,000 events, mutate #500, detect the break at 500"
+> The canonical "build 1,000 events, mutate #500, detect the break at 500"
 > test guards this construction.
 
 ---
@@ -187,13 +187,13 @@ first independent, fully open implementation wins.
 
 **Decision (v0.1, default).** Tamra emits its **own native format** (this document) as the
 primary sealed representation, and provides an **export transform** to the draft receipt
-format at bundle-export time (Milestone 3, `tamra export`). Tamra is not draft-native on
+format at bundle-export time (`tamra export`). Tamra is not draft-native on
 the wire.
 
 **Rationale.**
 
 - **Freeze now, don't chase a moving target.** The canonical hashed format must be frozen
-  in Milestone 0 (schema regret breaks every chain). The IETF draft is still evolving;
+  at v0.1 (schema regret breaks every chain). The IETF draft is still evolving;
   binding our hash format to it would couple our stability to its churn.
 - **Interop where it's cheap.** Interoperability matters most at the *hand-off* boundary —
   the exported Agent Tamrapatra an auditor or another tool consumes. An export transform
@@ -202,7 +202,7 @@ the wire.
   the reference open implementation and lends the draft an independent adopter, while our
   native format keeps us free of any single vendor's roadmap.
 
-**Milestone 3 status.** `tamra export` now emits **native Tamra receipts** (`receipts.jsonl`,
+**Receipt status.** `tamra export` now emits **native Tamra receipts** (`receipts.jsonl`,
 `tamra.receipt/v0.1`): one self-describing line per event binding it to its content hash,
 previous hash, and the signed chain head. The transform to the IETF draft receipt format is
 **still outstanding** and deliberately deferred — the draft is a moving target, and a faithful

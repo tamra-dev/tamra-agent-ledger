@@ -21,7 +21,7 @@ import java.util.Objects;
 
 /**
  * The append-only hash-chain engine (SPEC.md §3). Pure Java, no Spring, no I/O — the
- * store (Milestone 1) persists what this produces; this class only computes linkage.
+ * store persists what this produces; this class only computes linkage.
  *
  * <p>A {@code HashChain} instance is a stateful sealer that assigns each appended event a
  * gap-free sequence number (starting at 0) and links it to the running chain head. Ordering

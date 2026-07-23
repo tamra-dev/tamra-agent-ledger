@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Signs and stores a chain-head {@link Checkpoint} on a fixed interval and once more on
  * graceful shutdown. Without this, a long-running app would leave the chain unsigned between
- * manual CLI runs and the non-repudiation story collapses (Session 2.1 rationale).
+ * manual CLI runs and the non-repudiation story collapses.
  *
  * <p>Each checkpoint first flushes the async writer so it attests every event captured so far.
  */
