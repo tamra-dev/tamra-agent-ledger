@@ -38,7 +38,7 @@ import org.bouncycastle.crypto.util.SubjectPublicKeyInfoFactory;
  *
  * <p>Keys import/export as standard PEM — PKCS#8 {@code PRIVATE KEY} and
  * SubjectPublicKeyInfo {@code PUBLIC KEY} — so the same key material is readable by stock
- * {@code openssl}, which is the auditor story (CLAUDE.md invariant 3, see
+ * {@code openssl}, which is the auditor story (invariant 3, see
  * {@code docs/verify-with-openssl.md}). Signatures are PureEdDSA over the raw message,
  * matching {@code openssl pkeyutl -rawin}.
  *
@@ -140,7 +140,7 @@ public final class Ed25519Signer implements Signer {
 
     /**
      * The private key as a PKCS#8 {@code PRIVATE KEY} PEM. Handle as a secret: never commit,
-     * log, print, or include it in a bundle (CLAUDE.md invariant 7).
+     * log, print, or include it in a bundle (invariant 7).
      */
     public String privateKeyPem() {
         if (privateKey == null) {

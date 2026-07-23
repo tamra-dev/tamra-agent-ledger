@@ -21,7 +21,7 @@ package dev.tamra.core.model;
  * <p>These names are part of the frozen canonical serialization (an event's type is
  * hashed by its enum name) and are referenced by edicts when mapping events to
  * regulatory controls. Adding, removing, or renaming a value is a hash-affecting,
- * spec-versioned change (CLAUDE.md invariant 2) — not a casual edit.
+ * spec-versioned change (invariant 2) — not a casual edit.
  */
 public enum EventType {
     /** A call to a language model (request/response). */

@@ -49,7 +49,7 @@ import picocli.CommandLine.Spec;
 /**
  * {@code tamra verify} — walk a ledger's hash chain and report {@code VALID} or the first
  * broken sequence number. Against a live database ({@code --url}) or, with {@code --bundle},
- * an exported Agent Tamrapatra fully offline (no database, no network — CLAUDE.md invariant 4).
+ * an exported Agent Tamrapatra fully offline (no database, no network — invariant 4).
  *
  * <p>Exit codes: {@code 0} valid, {@code 1} broken/invalid, {@code 2} usage error,
  * {@code 3} operational failure.

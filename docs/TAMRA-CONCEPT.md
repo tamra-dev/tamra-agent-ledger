@@ -379,4 +379,4 @@ and the future of this idea belongs to whoever ships the credible enterprise ver
 
 ---
 
-*Companion document: **TAMRA-MVP-PLAN.md** — the 9-week MVP milestone plan.*
+*See the [README](../README.md) and [SPEC.md](SPEC.md) for the current state and the frozen evidence format.*

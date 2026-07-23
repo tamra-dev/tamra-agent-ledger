@@ -29,7 +29,7 @@ import picocli.CommandLine.Spec;
 
 /**
  * {@code tamra keygen} — the only sanctioned way to create Tamra signing keys
- * (CLAUDE.md invariant 7). Generates an Ed25519 keypair into the keystore directory, prints
+ * (invariant 7). Generates an Ed25519 keypair into the keystore directory, prints
  * the public key and the offline openssl verification recipe, and refuses to overwrite an
  * existing key without {@code --force}. Private keys are written locally, restricted to the
  * owner, and never printed.

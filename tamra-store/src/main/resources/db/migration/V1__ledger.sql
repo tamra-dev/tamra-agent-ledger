@@ -1,4 +1,4 @@
--- Tamra ledger schema v1 (SPEC.md §1, §3; CLAUDE.md invariant 1).
+-- Tamra ledger schema v1 (SPEC.md §1, §3; invariant 1).
 --
 -- evidence_events is APPEND-ONLY: the triggers below reject every UPDATE, DELETE, and
 -- TRUNCATE. This is defense in depth — the hash chain *detects* tampering; the triggers

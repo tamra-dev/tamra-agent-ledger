@@ -42,7 +42,7 @@ public final class HumanApprovalRecorder {
     /**
      * Records an approval decision. The {@code subject} (what was approved) is always hashed
      * into {@code payloadHash}; its plaintext is stored in attributes only when full-payload
-     * capture is enabled (CLAUDE.md invariant 5).
+     * capture is enabled (invariant 5).
      *
      * @param sessionId the agent session the decision belongs to
      * @param approver  who approved (recorded as the event actor)

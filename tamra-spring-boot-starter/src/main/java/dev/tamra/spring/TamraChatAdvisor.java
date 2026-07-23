@@ -40,7 +40,7 @@ import org.springframework.core.Ordered;
  * ChatClients automatically, so agents need no Tamra imports.
  *
  * <p>Only payload <b>hashes</b> plus metadata (model, token counts, tool name) are recorded
- * unless full-payload capture is enabled (CLAUDE.md invariant 5). Capture never throws into
+ * unless full-payload capture is enabled (invariant 5). Capture never throws into
  * the agent: any failure is swallowed so instrumentation cannot break the actual call.
  *
  * <p><b>Known limitations (roadmap):</b>

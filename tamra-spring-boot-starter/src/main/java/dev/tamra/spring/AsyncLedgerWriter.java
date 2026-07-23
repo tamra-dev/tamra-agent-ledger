@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * thread. A single consumer thread drains the queue and appends in batches, which both keeps
  * capture off the hot path and preserves a single-writer sequence.
  *
- * <p>Per CLAUDE.md, events are <b>never silently dropped</b>. The queue is bounded, so when it is
+ * <p>By design, events are <b>never silently dropped</b>. The queue is bounded, so when it is
  * full {@link #submit} blocks the producer (backpressure) rather than discarding. Store failures
  * are retried with backoff; if the store stays unavailable past the retry budget (or a specific
  * event is un-persistable), the batch is written to a durable <b>dead-letter</b> file instead of

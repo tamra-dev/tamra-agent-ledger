@@ -39,7 +39,7 @@ import picocli.CommandLine.Spec;
  * {@code tamra anchor} — publish the current chain head to a git repository and/or an RFC 3161
  * timestamp authority, so the head is recorded somewhere the operator does not control. This
  * closes the "a root user recomputed the entire chain" hole. Anchoring is the only component
- * allowed to reach the network, and only when explicitly invoked (CLAUDE.md invariant 4).
+ * allowed to reach the network, and only when explicitly invoked (invariant 4).
  */
 @Command(name = "anchor", mixinStandardHelpOptions = true,
         description = "Publish the chain head to a git repo and/or an RFC 3161 timestamp authority.")

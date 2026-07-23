@@ -43,7 +43,7 @@ Anything that doesn't serve that demo is out of MVP scope.
 - `tamra-cli` — standalone runnable JAR (picocli): `verify`, `verify --bundle`,
   `export`, `anchor`.
 - `examples/spring-ai-agent` — the demo app.
-- `docs/` — SPEC.md, TAMRA-CONCEPT.md, TAMRA-MVP-PLAN.md, comparison page.
+- `docs/` — SPEC.md, TAMRA-CONCEPT.md, comparison page.
 
 Dependency rule: store, cli, and starter depend on core; core depends on nothing but
 the JDK, Jackson (jackson-databind, plus jackson-dataformat-yaml + its SnakeYAML engine
@@ -101,7 +101,7 @@ let Spring leak into core or store.
 
 ## Working style for Claude Code sessions
 
-- Work milestone by milestone per docs/TAMRA-MVP-PLAN.md. Do not start a later
+- Work milestone by milestone. Do not start a later
   milestone's features early, even if convenient.
 - Before writing code that touches the event schema, re-read docs/SPEC.md and state
   in the plan whether the change is hash-affecting. Hash-affecting changes require

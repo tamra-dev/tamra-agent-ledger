@@ -22,12 +22,12 @@ import java.util.Objects;
 /**
  * The signature envelope around a {@link Checkpoint} (SPEC.md §4.2): the checkpoint plus the
  * algorithm, the detached signature (base64), and the signing public key (PEM). Carries
- * public key material only — never a private key (CLAUDE.md invariant 7) — so it is safe to
+ * public key material only — never a private key (invariant 7) — so it is safe to
  * embed in an exported Agent Tamrapatra.
  *
  * <p>{@link #verify()} re-derives the verifier from {@code publicKeyPem} and checks the
  * signature over the checkpoint's canonical bytes, so a bundle verifies with nothing but its
- * own contents — offline (CLAUDE.md invariant 4).
+ * own contents — offline (invariant 4).
  *
  * @param checkpoint         the attested chain head
  * @param signatureAlgorithm e.g. {@code "Ed25519"}

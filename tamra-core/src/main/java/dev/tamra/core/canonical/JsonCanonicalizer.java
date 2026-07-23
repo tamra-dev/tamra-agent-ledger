@@ -30,7 +30,7 @@ import java.util.List;
  *
  * <p>Produces the single canonical UTF-8 byte serialization of a JSON value so that any
  * two conforming implementations hash identical inputs to identical digests. This is the
- * frozen serialization underlying Tamra's hash chain (CLAUDE.md invariant 2): it must
+ * frozen serialization underlying Tamra's hash chain (invariant 2): it must
  * never diverge from the RFC, or offline verification breaks. Validated against the
  * official JCS reference test vectors.
  *

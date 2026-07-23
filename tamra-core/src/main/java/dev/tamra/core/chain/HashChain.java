@@ -25,7 +25,7 @@ import java.util.Objects;
  *
  * <p>A {@code HashChain} instance is a stateful sealer that assigns each appended event a
  * gap-free sequence number (starting at 0) and links it to the running chain head. Ordering
- * is by sequence number, never by timestamp (CLAUDE.md tech standards). {@code append} is
+ * is by sequence number, never by timestamp (Tamra design standards). {@code append} is
  * not thread-safe; concurrency is the store's responsibility.
  *
  * <p>{@link #verifyChain(List)} is a stateless walk usable anywhere (CLI, bundle verify).

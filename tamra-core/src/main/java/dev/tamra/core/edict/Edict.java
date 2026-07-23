@@ -21,7 +21,7 @@ import java.util.Objects;
 
 /**
  * A versioned compliance rule pack mapping evidence event types to the controls of a
- * regulation (CLAUDE.md vocabulary). The MVP ships exactly one edict —
+ * regulation (Tamra vocabulary). The MVP ships exactly one edict —
  * {@code eu-ai-act.edict.yaml} — and there is deliberately no rule <em>engine</em>: an edict
  * is one excellent data file plus the small, pure matching in this record.
  *

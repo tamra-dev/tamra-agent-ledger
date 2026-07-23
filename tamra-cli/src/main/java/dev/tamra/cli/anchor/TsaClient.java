@@ -42,7 +42,7 @@ import org.bouncycastle.tsp.TimeStampToken;
  * asks a Time-Stamp Authority to sign a timestamp over it and returns the timestamp token.
  *
  * <p>This is the only Tamra component that reaches the network, and only when {@code tamra
- * anchor --tsa} is explicitly invoked (CLAUDE.md invariant 4).
+ * anchor --tsa} is explicitly invoked (invariant 4).
  */
 public final class TsaClient {
 

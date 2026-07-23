@@ -20,7 +20,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 
 /**
- * SHA-256 helper. SHA-256 is Tamra's only content-hash algorithm (CLAUDE.md tech
+ * SHA-256 helper. SHA-256 is Tamra's only content-hash algorithm (Tamra design
  * standards); digests are rendered as lowercase hex to keep the openssl verification
  * recipe simple.
  */

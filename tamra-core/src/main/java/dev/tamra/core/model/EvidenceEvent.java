@@ -30,7 +30,7 @@ import java.util.TreeMap;
  * One sealed unit of agent evidence — the canonical, hash-affecting event model
  * (SPEC.md v0.1). Every field of this record is part of the RFC 8785 canonical
  * serialization that the hash chain signs over; nothing here may be added, removed, or
- * reinterpreted without a {@code schemaVersion} bump (CLAUDE.md invariant 2).
+ * reinterpreted without a {@code schemaVersion} bump (invariant 2).
  *
  * <p>The record is a pure value carrier: it holds the exact bytes that get hashed and
  * performs no capture, storage, or chaining (those live in the store and the hash-chain
@@ -44,7 +44,7 @@ import java.util.TreeMap;
  * @param actor          who/what produced the event (e.g. an agent URI)
  * @param sessionId      session / conversation identifier
  * @param traceId        distributed-trace identifier
- * @param payloadHash    SHA-256 hex of the captured payload (hash-only by default, CLAUDE.md invariant 5)
+ * @param payloadHash    SHA-256 hex of the captured payload (hash-only by default, invariant 5)
  * @param attributes     additional string-to-string metadata (e.g. model, tool name, token counts)
  */
 public record EvidenceEvent(
@@ -86,7 +86,7 @@ public record EvidenceEvent(
     /**
      * Renders {@code capturedAt} as an ISO-8601 UTC timestamp string suitable for the
      * {@link #timestamp} field. Sequence numbers, not this value, are authoritative for
-     * ordering (CLAUDE.md tech standards).
+     * ordering (Tamra design standards).
      */
     public static String formatTimestamp(Instant capturedAt) {
         return ISO_UTC.format(Objects.requireNonNull(capturedAt, "capturedAt"));

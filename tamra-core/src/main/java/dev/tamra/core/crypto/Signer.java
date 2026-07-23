@@ -18,7 +18,7 @@ package dev.tamra.core.crypto;
 /**
  * Detached-signature abstraction over a checkpoint's canonical bytes. Ed25519 is the only
  * MVP implementation ({@link Ed25519Signer}); ML-DSA is a post-MVP drop-in behind this same
- * interface (CLAUDE.md tech standards) and is intentionally not implemented.
+ * interface (Tamra design standards) and is intentionally not implemented.
  */
 public interface Signer {
 

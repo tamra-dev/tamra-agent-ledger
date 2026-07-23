@@ -48,7 +48,7 @@ public class TamraProperties {
     /** Payload capture policy. */
     public static class Capture {
         /**
-         * When false (default, CLAUDE.md invariant 5), only SHA-256 payload hashes are stored;
+         * When false (default, invariant 5), only SHA-256 payload hashes are stored;
          * raw prompts/responses never touch the ledger. Flipping this stores full payloads.
          */
         private boolean fullPayload = false;
@@ -66,7 +66,7 @@ public class TamraProperties {
     public static class Async {
         /**
          * Bounded queue size for the async writer. When full, producers block (backpressure);
-         * events are never dropped (CLAUDE.md).
+         * events are never dropped.
          */
         private int queueSize = 10_000;
 
@@ -122,7 +122,7 @@ public class TamraProperties {
     public static class Keystore {
         /**
          * Directory holding the Ed25519 signing key (created by {@code tamra keygen}). Startup
-         * fails fast if the key is missing (CLAUDE.md invariant 7); keys are never auto-generated.
+         * fails fast if the key is missing (invariant 7); keys are never auto-generated.
          */
         private String path = ".tamra/keystore";
 

@@ -50,8 +50,8 @@ public class TamraAutoConfiguration {
     private static final String PRIVATE_KEY_FILE = "ed25519-private.pem";
 
     /**
-     * Loads the Ed25519 signing key from the keystore. Fails fast if it is missing (CLAUDE.md
-     * invariant 7) — keys are never auto-generated.
+     * Loads the Ed25519 signing key from the keystore. Fails fast if it is missing
+     * (invariant 7) — keys are never auto-generated.
      */
     @Bean
     @ConditionalOnMissingBean

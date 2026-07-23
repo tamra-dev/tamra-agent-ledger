@@ -20,7 +20,7 @@ import dev.tamra.core.model.EvidenceEvent;
 import java.util.List;
 
 /**
- * The append-only evidence ledger (CLAUDE.md invariant 1). Implementations assign each
+ * The append-only evidence ledger (invariant 1). Implementations assign each
  * appended event its authoritative sequence number and {@code previousHash} linkage,
  * seal it, and persist it durably; no operation ever updates or deletes a sealed event.
  */
