@@ -1,5 +1,9 @@
 # Tamra — the tamper-evident evidence ledger for AI agents
 
+[![Maven Central](https://img.shields.io/maven-central/v/dev.tamra/tamra-spring-boot-starter?label=Maven%20Central)](https://central.sonatype.com/artifact/dev.tamra/tamra-spring-boot-starter)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+[![Java](https://img.shields.io/badge/Java-21-orange)](#compatibility)
+
 **The fully open, self-hosted evidence ledger for AI agents — your database, your keys, no API key.**
 
 ![Tamra demo: tamper a sealed event by hand as a Postgres superuser, and `tamra verify` catches it at the exact sequence](docs/demo.gif)
@@ -39,7 +43,7 @@ one — `LLM_CALL` and `TOOL_CALL` capture require no code changes:
 <dependency>
   <groupId>dev.tamra</groupId>
   <artifactId>tamra-spring-boot-starter</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
 </dependency>
 ```
 
@@ -53,7 +57,7 @@ tamra.keystore.path=./.tamra/keystore     # generate the key with `tamra keygen`
 ```
 
 All three libraries are on Maven Central (`dev.tamra:tamra-core`, `:tamra-store`,
-`:tamra-spring-boot-starter`, version `0.1.0`). The `tamra` CLI ships as a signed uber-jar on
+`:tamra-spring-boot-starter`, version `0.1.1`). The `tamra` CLI ships as a signed uber-jar on
 the [latest GitHub Release](https://github.com/tamra-dev/tamra-agent-ledger/releases/latest) —
 download `tamra.jar` if you only want to verify bundles and don't want to build from source.
 
@@ -165,7 +169,7 @@ defaults are production-safe — you need only point at your database and set th
 | `tamra-core` | Canonical event model, RFC 8785 canonicalization, hash-chain engine, Ed25519 `Signer`. Pure Java 21 — no Spring, no I/O. |
 | `tamra-store` | Postgres append-only ledger: plain JDBC + Flyway. |
 | `tamra-cli` | Runnable JAR: `verify`, `verify --bundle`, `keygen`, `export`, `anchor`. |
-| `tamra-spring-boot-starter` | Spring Boot / Spring AI capture (Milestone 2). |
+| `tamra-spring-boot-starter` | Spring Boot / Spring AI capture: auto-config advisor, async writer, `HumanApproval` API. |
 
 See [`docs/SPEC.md`](docs/SPEC.md) for the frozen evidence format.
 
