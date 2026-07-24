@@ -116,8 +116,24 @@ J="java -jar tamra-cli/target/tamra.jar"
 $J export --from 2026-06-01 --to 2026-06-30 --edict eu-ai-act --out q2.tamrapatra \
   --url jdbc:postgresql://localhost:5432/tamra --user tamra --password tamra
 
-$J verify --bundle q2.tamrapatra                              # ✓ Chain VALID (offline)
-$J verify --bundle q2.tamrapatra --pubkey operator.pub.pem    # also PIN the expected signer key
+$J verify --bundle q2.tamrapatra          # verify offline — no database, no network
+```
+```
+✓ Signatures verified (Ed25519)
+  edict:      eu-ai-act v0.1 (EU AI Act)
+  signer key: … (NOT pinned — compare against the operator's key out of band)
+✓ Chain VALID
+  events:        …
+  head sequence: …
+  head hash:     …
+```
+
+Two distinct verdicts: the **signature** (the Ed25519 checkpoint over the head) and the **chain**
+(the events reproduce that signed head). To prove it was signed by **you**, not just *someone*,
+pin your public key:
+
+```sh
+$J verify --bundle q2.tamrapatra --pubkey operator.pub.pem    # signer key: … (pinned — matches)
 ```
 
 A bundle proves it is internally consistent and signed by *some* key on its own; to prove it
