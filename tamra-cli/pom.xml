@@ -44,6 +44,14 @@
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcpkix-jdk18on</artifactId>
         </dependency>
+        <dependency>
+            <!-- No-op SLF4J binding: keeps Flyway's migration logging (verbose JDBC URL + driver
+                 defaults) out of CLI output. The CLI prints its own results directly. -->
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-nop</artifactId>
+            <version>2.0.16</version>
+            <scope>runtime</scope>
+        </dependency>
 
         <dependency>
             <groupId>org.junit.jupiter</groupId>

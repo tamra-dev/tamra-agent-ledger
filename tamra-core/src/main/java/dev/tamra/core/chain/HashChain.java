@@ -99,8 +99,10 @@ public final class HashChain {
                         "expected sequence number " + position + " but event carries " + event.sequenceNumber());
             }
             if (!event.previousHash().equals(expectedPrevious)) {
-                return VerificationResult.brokenAt(position,
-                        "previousHash does not link to the prior event's content hash");
+                return VerificationResult.brokenAt(position, position == 0
+                        ? "genesis event does not carry the genesis previousHash"
+                        : "does not link to the prior event (sequence " + (position - 1)
+                                + ") — that event was modified, or events were reordered or removed");
             }
             if (!event.contentHash().equals(sealed.contentHash())) {
                 return VerificationResult.brokenAt(position,
@@ -140,7 +142,8 @@ public final class HashChain {
                 }
                 if (!event.previousHash().equals(previous.contentHash())) {
                     return VerificationResult.brokenAt(sequence,
-                            "previousHash does not link to the prior event's content hash");
+                            "does not link to the prior event (sequence " + previous.event().sequenceNumber()
+                                    + ") — that event was modified, or events were reordered or removed");
                 }
             }
         }

@@ -35,6 +35,13 @@ import picocli.CommandLine.Spec;
                 AnchorCommand.class, SeedCommand.class})
 public final class TamraCli implements Runnable {
 
+    static {
+        // Belt-and-suspenders: a no-op SLF4J binding already routes Flyway's migration logging
+        // to nothing, but if it ever falls back to java.util.logging, keep it below WARNING so a
+        // CLI user never sees the verbose JDBC URL / driver-default dump on `seed`, `verify`, etc.
+        java.util.logging.Logger.getLogger("org.flywaydb").setLevel(java.util.logging.Level.WARNING);
+    }
+
     @Spec
     CommandSpec spec;
 

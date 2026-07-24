@@ -164,19 +164,16 @@ final class VerifyCommand implements Callable<Integer> {
         if (sealed.isEmpty()) {
             return Report.broken(out, -1, "bundle contains no events");
         }
-
-        // 1. The exported segment must be internally consistent.
-        VerificationResult result = HashChain.verifySegment(sealed);
-        if (!result.valid()) {
-            return Report.broken(out, result.brokenSequence(), result.detail());
-        }
         SealedEvent head = sealed.get(sealed.size() - 1);
 
-        // The signer identity for the whole bundle is the manifest-signature key.
+        // ── Signatures & trust ─────────────────────────────────────────────────────────────
+        // Verified FIRST and reported before the chain walk: the manifest signature covers the
+        // manifest (head, window, edict), not events.jsonl — so it stays valid even if events
+        // were tampered. Printing the verdict here means a broken bundle still shows, honestly,
+        // that its signature is genuine and who signed it.
         String signerFingerprint = Ed25519Signer.fingerprintOf(b.publicKeyPem());
         Ed25519Signer verifier = Ed25519Signer.fromPublicKeyPem(b.publicKeyPem());
 
-        // 2. The signed manifest binds the head, the window, and the edict to the signer key.
         if (!verifier.verify(b.rawManifest(), Base64.getDecoder().decode(b.manifestSignatureB64()))) {
             return Report.broken(out, head.event().sequenceNumber(), "manifest signature is INVALID");
         }
@@ -184,21 +181,6 @@ final class VerifyCommand implements Callable<Integer> {
         if (!edictHash.equals(b.manifest().edictSha256())) {
             return Report.broken(out, head.event().sequenceNumber(), "edict.yaml does not match the signed manifest");
         }
-        if (head.event().sequenceNumber() != b.manifest().chainHeadSequence()
-                || !head.contentHash().equals(b.manifest().chainHeadHash())) {
-            return Report.broken(out, head.event().sequenceNumber(), "events do not match the signed manifest head");
-        }
-        // The manifest also signs the window's start and size — check them, so events cannot be
-        // dropped from the FRONT of a bundle (the head still matches, the remaining chain is still
-        // contiguous) and pass as VALID.
-        if (sealed.size() != b.manifest().eventCount()
-                || sealed.get(0).event().sequenceNumber() != b.manifest().firstSequence()) {
-            return Report.broken(out, head.event().sequenceNumber(),
-                    "events do not match the signed manifest window (expected " + b.manifest().eventCount()
-                            + " events from sequence " + b.manifest().firstSequence() + ")");
-        }
-
-        // 3. Every checkpoint verifies, is signed by the SAME key, and one attests the head.
         for (SignedCheckpoint checkpoint : b.checkpoints()) {
             if (!checkpoint.verify()) {
                 out.println("✗ Chain BROKEN: a checkpoint signature is INVALID");
@@ -210,16 +192,8 @@ final class VerifyCommand implements Callable<Integer> {
                         "a checkpoint is signed by a different key than the manifest");
             }
         }
-        boolean attested = b.checkpoints().stream().anyMatch(cp ->
-                cp.checkpoint().chainHeadSequence() == head.event().sequenceNumber()
-                        && cp.checkpoint().chainHeadHash().equals(head.contentHash()));
-        if (!attested) {
-            return Report.broken(out, head.event().sequenceNumber(),
-                    "no signed checkpoint attests the bundle's head event");
-        }
-
-        // 4. Key pinning: everything above only proves the bundle is self-consistent and signed
-        //    by SOME key. Authenticity requires that key to be the operator's — pin it if given.
+        // Key pinning: the checks above prove the bundle is signed by SOME key; authenticity
+        // requires that key to be the operator's — pin it if given.
         boolean pinned = false;
         if (pubkey != null) {
             String pinnedFingerprint = Ed25519Signer.fingerprintOf(Files.readString(pubkey));
@@ -238,6 +212,33 @@ final class VerifyCommand implements Callable<Integer> {
         out.println("  edict:      " + edict.id() + " v" + edict.version() + " (" + edict.regulation().name() + ")");
         out.println("  signer key: " + signerFingerprint
                 + (pinned ? " (pinned — matches)" : " (NOT pinned — compare against the operator's key out of band)"));
+
+        // ── Chain integrity, and its binding to the signed manifest ────────────────────────
+        VerificationResult result = HashChain.verifySegment(sealed);
+        if (!result.valid()) {
+            return Report.broken(out, result.brokenSequence(), result.detail());
+        }
+        if (head.event().sequenceNumber() != b.manifest().chainHeadSequence()
+                || !head.contentHash().equals(b.manifest().chainHeadHash())) {
+            return Report.broken(out, head.event().sequenceNumber(), "events do not match the signed manifest head");
+        }
+        // The manifest also signs the window's start and size — check them, so events cannot be
+        // dropped from the FRONT of a bundle (the head still matches, the remaining chain is still
+        // contiguous) and pass as VALID.
+        if (sealed.size() != b.manifest().eventCount()
+                || sealed.get(0).event().sequenceNumber() != b.manifest().firstSequence()) {
+            return Report.broken(out, head.event().sequenceNumber(),
+                    "events do not match the signed manifest window (expected " + b.manifest().eventCount()
+                            + " events from sequence " + b.manifest().firstSequence() + ")");
+        }
+        boolean attested = b.checkpoints().stream().anyMatch(cp ->
+                cp.checkpoint().chainHeadSequence() == head.event().sequenceNumber()
+                        && cp.checkpoint().chainHeadHash().equals(head.contentHash()));
+        if (!attested) {
+            return Report.broken(out, head.event().sequenceNumber(),
+                    "no signed checkpoint attests the bundle's head event");
+        }
+
         if (anchors != null) {
             reportAnchorStatus(out, head.event().sequenceNumber(), head.contentHash());
         }
