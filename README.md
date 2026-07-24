@@ -4,7 +4,10 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![Java](https://img.shields.io/badge/Java-21-orange)](#compatibility)
 
-**The fully open, self-hosted evidence ledger for AI agents — your database, your keys, no API key.**
+### Prove what your AI agent actually did.
+
+**The fully open, self-hosted evidence ledger for AI agents — hash-chained, signed, and verifiable
+offline by anyone. Your database, your keys, no API key.**
 
 ![Tamra demo: tamper a sealed event by hand as a Postgres superuser, and `tamra verify` catches it at the exact sequence](docs/demo.gif)
 > _Demo: add one dependency → run your agent → tamper with the database by hand →
@@ -143,10 +146,15 @@ timestamp authority with `tamra anchor` for independent, dated proof.
 
 ## Agent Tamrapatra — a copper plate for your agent
 
-_Tamra_ is Sanskrit for copper; a _tamrapatra_ is a copper-plate grant — a durable engraved
-record meant to outlast disputes. An **Agent Tamrapatra** is Tamra's exported evidence bundle:
-a portable, cryptographically sealed record of what your agent did that an auditor can verify
-later, offline, with tools they already trust.
+_Tamra_ is Sanskrit for copper; a _tamrapatra_ is a copper-plate grant. Ancient Indian kingdoms
+engraved land deeds into copper for one reason: **you cannot quietly change it** — copper doesn't
+rot, and re-engraving leaves scars anyone can see. The plates outlived the kingdoms that issued
+them — still legible, and still carrying the evidence of whether anyone tampered with them, a
+thousand years on.
+
+An **Agent Tamrapatra** is the digital version: Tamra's exported evidence bundle — a portable,
+cryptographically sealed record of what your agent did that an auditor can verify later, offline,
+with tools they already trust. The kingdom's authority expired; the record's didn't.
 
 ## Keys
 
