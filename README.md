@@ -43,7 +43,7 @@ one — `LLM_CALL` and `TOOL_CALL` capture require no code changes:
 <dependency>
   <groupId>dev.tamra</groupId>
   <artifactId>tamra-spring-boot-starter</artifactId>
-  <version>0.1.1</version>
+  <version>0.1.2</version>
 </dependency>
 ```
 
@@ -57,7 +57,7 @@ tamra.keystore.path=./.tamra/keystore     # generate the key with `tamra keygen`
 ```
 
 All three libraries are on Maven Central (`dev.tamra:tamra-core`, `:tamra-store`,
-`:tamra-spring-boot-starter`, version `0.1.1`). The `tamra` CLI ships as a signed uber-jar on
+`:tamra-spring-boot-starter`, version `0.1.2`). The `tamra` CLI ships as a signed uber-jar on
 the [latest GitHub Release](https://github.com/tamra-dev/tamra-agent-ledger/releases/latest) —
 download `tamra.jar` if you only want to verify bundles and don't want to build from source.
 
