@@ -258,9 +258,32 @@ tamra export \
   --from 2020-01-01 --to 2035-01-01 --edict eu-ai-act --out my-evidence.tamrapatra \
   --keystore .tamra/keystore \
   --url jdbc:postgresql://localhost:5432/tamra --user tamra --password tamra
-
-tamra verify --bundle my-evidence.tamrapatra          # ✓ VALID, fully offline
 ```
+```
+✓ Wrote my-evidence.tamrapatra
+  events:   3 (sequence 0 to 2)
+  edict:    eu-ai-act v0.1
+  head:     …
+  signed:   checkpoint over the segment head (Ed25519)
+```
+
+Now verify it **fully offline** — no database, no network. Note the two distinct verdicts: the
+**signature** (the Ed25519 checkpoint over the head) and the **chain** (the events reproduce that
+signed head):
+
+```sh
+tamra verify --bundle my-evidence.tamrapatra
+```
+```
+✓ Signatures verified (Ed25519)
+  edict:      eu-ai-act v0.1 (EU AI Act)
+  signer key: … (NOT pinned — compare against the operator's key out of band)
+✓ Chain VALID
+  events:        3
+  head sequence: 2
+  head hash:     …
+```
+
 That `.tamrapatra` file is what you'd hand an auditor. They verify it themselves, pinning your key
 with `--pubkey` (or by hand with `openssl` — see [verify-with-openssl.md](verify-with-openssl.md)).
 
