@@ -122,28 +122,51 @@ final class VerifyCommand implements Callable<Integer> {
                     "chain head pointer does not match the sealed events (possible truncation)");
         }
         int code = Report.valid(out, events.size(), head.sequence(), head.hash());
-        if (anchors != null) {
-            reportAnchorStatus(out, head.sequence(), head.hash());
+        if (anchors != null && reportAnchorStatus(out, head.sequence(), head.hash())) {
+            // The chain is internally valid, but a published anchor proves it was truncated or
+            // rewritten — fail so a scheduled `verify --anchors` catches it (exit 1), not just log.
+            return 1;
         }
         return code;
     }
 
-    private void reportAnchorStatus(PrintWriter out, long sequence, String hash) {
+    /**
+     * Cross-checks the head against published anchors. Returns {@code true} if an anchor
+     * CONTRADICTS the head — an anchor beyond the current head (the ledger was truncated / rolled
+     * back) or a different hash at the head's own sequence (the head was rewritten) — which is
+     * proof of tampering, so the caller fails (exit 1) rather than only printing. Returns
+     * {@code false} otherwise, including when the head is simply not yet anchored (the head
+     * legitimately runs ahead of periodic anchoring — not a contradiction).
+     */
+    private boolean reportAnchorStatus(PrintWriter out, long sequence, String hash) {
         List<Anchor> log = AnchorLog.read(anchors.resolve(AnchorLog.FILE_NAME));
         if (log.isEmpty()) {
             out.println("  anchors:       none found in " + anchors);
             out.flush();
-            return;
+            return false;
+        }
+        long latestAnchored = log.stream().mapToLong(Anchor::sequence).max().orElse(-1);
+        if (latestAnchored > sequence) {
+            out.println("  anchors:       ✗ CONTRADICTED — sequence " + latestAnchored
+                    + " was externally anchored, but the current head is only " + sequence
+                    + " (the ledger was truncated or rolled back)");
+            out.flush();
+            return true;
+        }
+        if (log.stream().anyMatch(a -> a.sequence() == sequence && !a.hash().equals(hash))) {
+            out.println("  anchors:       ✗ CONTRADICTED — the head at sequence " + sequence
+                    + " does not match its externally anchored hash (the head was rewritten)");
+            out.flush();
+            return true;
         }
         Anchor match = log.stream()
                 .filter(a -> a.sequence() == sequence && a.hash().equals(hash))
                 .reduce((first, second) -> second) // the most recent match
                 .orElse(null);
         if (match == null) {
-            out.println("  anchors:       head NOT anchored (latest anchor: sequence "
-                    + log.get(log.size() - 1).sequence() + ")");
+            out.println("  anchors:       head not yet anchored (latest anchor: sequence " + latestAnchored + ")");
             out.flush();
-            return;
+            return false;
         }
         out.println("  anchors:       head is externally anchored");
         if (match.tsaTokenB64() != null && !match.tsaTokenB64().isBlank()) {
@@ -156,6 +179,7 @@ final class VerifyCommand implements Callable<Integer> {
             }
         }
         out.flush();
+        return false;
     }
 
     private Integer verifyBundle(PrintWriter out) throws Exception {
@@ -239,8 +263,8 @@ final class VerifyCommand implements Callable<Integer> {
                     "no signed checkpoint attests the bundle's head event");
         }
 
-        if (anchors != null) {
-            reportAnchorStatus(out, head.event().sequenceNumber(), head.contentHash());
+        if (anchors != null && reportAnchorStatus(out, head.event().sequenceNumber(), head.contentHash())) {
+            return 1; // a published anchor proves the bundle's chain was truncated or rewritten
         }
         return Report.valid(out, sealed.size(), head.event().sequenceNumber(), head.contentHash());
     }

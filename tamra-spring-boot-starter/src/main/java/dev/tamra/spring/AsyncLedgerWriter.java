@@ -120,18 +120,19 @@ public final class AsyncLedgerWriter implements AutoCloseable {
             queue.drainTo(batch, DRAIN_BATCH - 1);
             int count = batch.size(); // these events have left the queue; always account for them
             try {
-                appendWithRetry(batch);
-            } catch (RuntimeException giveUp) {
-                // The store is persistently failing (outage or a poison event). Preserve the
-                // events durably instead of retrying forever and wedging the pipeline.
-                deadLetter(batch, giveUp);
+                try {
+                    appendWithRetry(batch);
+                } catch (RuntimeException giveUp) {
+                    // The store is persistently failing (outage or a poison event). Preserve the
+                    // events durably instead of retrying forever and wedging the pipeline.
+                    deadLetter(batch, giveUp);
+                }
             } catch (Throwable unexpected) {
                 // The single consumer thread must NEVER die — that would wedge flush() and block
-                // every producer on a full queue. Spill to stderr and keep the thread alive.
-                System.err.println("tamra: unexpected error in ledger writer, spilling batch to stderr: " + unexpected);
-                for (EvidenceEvent event : batch) {
-                    System.err.println("tamra dead-letter: " + event.canonicalJson());
-                }
+                // every producer on a full queue. Guard even the recovery path (a throwing
+                // deadLetter, or an unexpected Error), so nothing above can escape and kill it.
+                System.err.println("tamra: unexpected error handling a ledger batch (" + count
+                        + " event(s)); continuing: " + unexpected);
             } finally {
                 settled.addAndGet(count);
             }

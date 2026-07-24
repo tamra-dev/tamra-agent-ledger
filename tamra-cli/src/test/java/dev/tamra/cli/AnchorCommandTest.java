@@ -110,4 +110,30 @@ class AnchorCommandTest {
         assertEquals(0, verify.code(), () -> verify.out() + verify.err());
         assertTrue(verify.out().contains("externally anchored"), verify.out());
     }
+
+    @Test
+    void verifyFailsWhenAnAnchorIsBeyondTheHead(@TempDir Path tmp) throws Exception {
+        DataSource ds = dataSource();
+        LedgerMigrations.clean(ds);
+        LedgerMigrations.migrate(ds);
+        LedgerStore store = new PostgresLedgerStore(ds);
+        for (int i = 0; i < 10; i++) {
+            store.append(new EvidenceEvent(
+                    EvidenceEvent.SCHEMA_VERSION, 0L, EvidenceEvent.GENESIS_PREVIOUS_HASH,
+                    EventType.TOOL_CALL, "2026-07-06T12:00:00Z", "agent://demo", "sess-1", "trace-1",
+                    Sha256.hex(("p" + i).getBytes(UTF_8)), Map.of("i", String.valueOf(i))));
+        }
+        // Head is now sequence 9. Simulate a rollback: an anchor was published earlier at a HIGHER
+        // sequence (the ledger used to be longer). The remaining chain is internally VALID, but the
+        // anchor proves truncation — verify must fail (exit 1), not just print.
+        Path repo = Files.createDirectories(tmp.resolve("anchors-repo"));
+        AnchorLog.append(repo.resolve(AnchorLog.FILE_NAME),
+                new Anchor(20, Sha256.hex("phantom-head".getBytes(UTF_8)), "2026-07-06T12:00:00Z", null));
+
+        Run verify = run("verify",
+                "--url", POSTGRES.getJdbcUrl(), "--user", POSTGRES.getUsername(), "--password", POSTGRES.getPassword(),
+                "--anchors", repo.toString());
+        assertEquals(1, verify.code(), () -> verify.out() + verify.err());
+        assertTrue(verify.out().contains("CONTRADICTED"), verify.out());
+    }
 }
