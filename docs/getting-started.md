@@ -21,7 +21,7 @@ Postgres, hash-chained and signed — provable later, offline.
 - The **`tamra` CLI** — download the signed jar from the latest release:
   ```sh
   curl -fsSL -o tamra.jar https://github.com/tamra-dev/tamra-agent-ledger/releases/latest/download/tamra.jar
-  java -jar tamra.jar --version      # tamra 0.1.0
+  java -jar tamra.jar --version      # tamra 0.1.2
   ```
   (Optional: verify its signature per [SECURITY.md](../SECURITY.md#verifying-a-release).)
 
