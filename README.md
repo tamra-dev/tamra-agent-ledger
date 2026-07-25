@@ -20,7 +20,7 @@ controls (EU AI Act Articles 12/14/19), and exports signed, portable evidence bu
 auditor can verify offline with nothing but `openssl`. No API key, no cloud in the loop, zero
 marginal cost per event.
 
-## Why Tamra? (30 seconds)
+## Why Tamra?
 
 Your agent's logs live in the same database your app writes to, under your team's credentials —
 mutable by definition. The moment someone **challenges** what your agent did, ordinary logs prove
