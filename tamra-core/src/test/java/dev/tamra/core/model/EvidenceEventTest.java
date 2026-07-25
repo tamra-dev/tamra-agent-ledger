@@ -38,7 +38,7 @@ class EvidenceEventTest {
         attrs.put("model", "gpt");
         return new EvidenceEvent(
                 EvidenceEvent.SCHEMA_VERSION,
-                1L,
+                0L,
                 EvidenceEvent.GENESIS_PREVIOUS_HASH,
                 EventType.TOOL_CALL,
                 "2026-07-06T12:00:00Z",
@@ -58,7 +58,7 @@ class EvidenceEventTest {
                 + "\"payloadHash\":\"abc123\","
                 + "\"previousHash\":\"0000000000000000000000000000000000000000000000000000000000000000\","
                 + "\"schemaVersion\":\"tamra.evidence/v0.1\","
-                + "\"sequenceNumber\":1,"
+                + "\"sequenceNumber\":0,"
                 + "\"sessionId\":\"sess-1\","
                 + "\"timestamp\":\"2026-07-06T12:00:00Z\","
                 + "\"traceId\":\"trace-1\""
@@ -72,7 +72,7 @@ class EvidenceEventTest {
         reordered.put("model", "gpt");
         reordered.put("tool", "search");
         EvidenceEvent other = new EvidenceEvent(
-                EvidenceEvent.SCHEMA_VERSION, 1L, EvidenceEvent.GENESIS_PREVIOUS_HASH,
+                EvidenceEvent.SCHEMA_VERSION, 0L, EvidenceEvent.GENESIS_PREVIOUS_HASH,
                 EventType.TOOL_CALL, "2026-07-06T12:00:00Z", "agent://demo",
                 "sess-1", "trace-1", "abc123", reordered);
 
@@ -86,7 +86,7 @@ class EvidenceEventTest {
         attrs.put("tool", "search");
         attrs.put("model", "gpt");
         EvidenceEvent event = new EvidenceEvent(
-                EvidenceEvent.SCHEMA_VERSION, 1L, EvidenceEvent.GENESIS_PREVIOUS_HASH,
+                EvidenceEvent.SCHEMA_VERSION, 0L, EvidenceEvent.GENESIS_PREVIOUS_HASH,
                 EventType.TOOL_CALL, "2026-07-06T12:00:00Z", "agent://demo",
                 "sess-1", "trace-1", "abc123", attrs);
         String before = event.canonicalJson();
@@ -131,7 +131,7 @@ class EvidenceEventTest {
     @Test
     void rejectsNonUtcTimestamp() {
         assertThrows(IllegalArgumentException.class, () -> new EvidenceEvent(
-                EvidenceEvent.SCHEMA_VERSION, 1L, EvidenceEvent.GENESIS_PREVIOUS_HASH,
+                EvidenceEvent.SCHEMA_VERSION, 0L, EvidenceEvent.GENESIS_PREVIOUS_HASH,
                 EventType.TOOL_CALL, "2026-07-06T12:00:00+05:30", "agent://demo",
                 "sess-1", "trace-1", "abc123", Map.of()));
     }
@@ -139,7 +139,7 @@ class EvidenceEventTest {
     @Test
     void rejectsNullRequiredFields() {
         assertThrows(NullPointerException.class, () -> new EvidenceEvent(
-                EvidenceEvent.SCHEMA_VERSION, 1L, EvidenceEvent.GENESIS_PREVIOUS_HASH,
+                EvidenceEvent.SCHEMA_VERSION, 0L, EvidenceEvent.GENESIS_PREVIOUS_HASH,
                 null, "2026-07-06T12:00:00Z", "agent://demo",
                 "sess-1", "trace-1", "abc123", Map.of()));
     }

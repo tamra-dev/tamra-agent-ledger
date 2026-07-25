@@ -72,13 +72,13 @@ vectors committed under `tamra-core/src/test/resources/jcs`):
 
 ### Canonical example (frozen golden vector)
 
-The event `{schemaVersion=tamra.evidence/v0.1, sequenceNumber=1,
+The event `{schemaVersion=tamra.evidence/v0.1, sequenceNumber=0,
 previousHash=<64 zeros>, eventType=TOOL_CALL, timestamp=2026-07-06T12:00:00Z,
 actor=agent://demo, sessionId=sess-1, traceId=trace-1, payloadHash=abc123,
 attributes={tool→search, model→gpt}}` canonicalizes to:
 
 ```json
-{"actor":"agent://demo","attributes":{"model":"gpt","tool":"search"},"eventType":"TOOL_CALL","payloadHash":"abc123","previousHash":"0000000000000000000000000000000000000000000000000000000000000000","schemaVersion":"tamra.evidence/v0.1","sequenceNumber":1,"sessionId":"sess-1","timestamp":"2026-07-06T12:00:00Z","traceId":"trace-1"}
+{"actor":"agent://demo","attributes":{"model":"gpt","tool":"search"},"eventType":"TOOL_CALL","payloadHash":"abc123","previousHash":"0000000000000000000000000000000000000000000000000000000000000000","schemaVersion":"tamra.evidence/v0.1","sequenceNumber":0,"sessionId":"sess-1","timestamp":"2026-07-06T12:00:00Z","traceId":"trace-1"}
 ```
 
 This exact string is asserted by `EvidenceEventTest.canonicalJsonMatchesFrozenGoldenVector`.
@@ -97,10 +97,15 @@ Because `canonicalJson(E)` includes `E.sequenceNumber` and `E.previousHash`, eac
 content hash commits to the entire history before it. The chain is linked by:
 
 ```
-event[0].previousHash   = GENESIS_PREVIOUS_HASH            // 64 hex zeros
-event[n].previousHash    = contentHash(event[n-1])          // for n >= 1
-event[n].sequenceNumber  = event[n-1].sequenceNumber + 1
+event[0].previousHash    = GENESIS_PREVIOUS_HASH           // 64 hex zeros
+event[0].sequenceNumber  = 0                               // genesis is zero-based
+event[n].previousHash    = contentHash(event[n-1])         // for n >= 1
+event[n].sequenceNumber  = event[n-1].sequenceNumber + 1   // == n
 ```
+
+The **genesis event** — the first event in a ledger, whose `previousHash` is
+`GENESIS_PREVIOUS_HASH` — has `sequenceNumber = 0`. Sequence numbers are **zero-based and
+gap-free**: `event[n].sequenceNumber == n`.
 
 A **sealed event** is the pair `(EvidenceEvent, contentHash)`. The **chain head** is the
 `(sequenceNumber, contentHash)` of the most recently sealed event.
